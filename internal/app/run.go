@@ -39,14 +39,16 @@ func Run() error {
 	minorsHandler := minors.NewHandler(db.Pool())
 	reviewsHandler := reviews.NewHandler(db.Pool())
 
-	http.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
-	http.HandleFunc("GET /auth/login", authProvider.Login)
-	http.HandleFunc("GET /auth/callback", authProvider.Callback)
-	http.HandleFunc("POST /auth/logout", authProvider.Logout)
-	http.Handle("GET /me", authProvider.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /auth/login", authProvider.Login)
+	mux.HandleFunc("GET /auth/callback", authProvider.Callback)
+	mux.HandleFunc("POST /auth/logout", authProvider.Logout)
+	mux.Handle("GET /me", authProvider.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := auth.UserIDFromContext(r.Context())
 		if !ok {
 			http.Error(w, "authentication required", http.StatusUnauthorized)
@@ -56,12 +58,12 @@ func Run() error {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]int32{"user_id": userID})
 	})))
-	http.Handle("GET /minors", authProvider.RequireSession(http.HandlerFunc(minorsHandler.GetMinors)))
-	http.Handle("GET /minors/{id}", authProvider.RequireSession(http.HandlerFunc(minorsHandler.GetMinor)))
-	http.Handle("GET /minors/{id}/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMinorReviews)))
-	http.Handle("POST /reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.CreateReview)))
-	http.Handle("GET /me/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMyReviews)))
+	mux.Handle("GET /minors", authProvider.RequireSession(http.HandlerFunc(minorsHandler.GetMinors)))
+	mux.Handle("GET /minors/{id}", authProvider.RequireSession(http.HandlerFunc(minorsHandler.GetMinor)))
+	mux.Handle("GET /minors/{id}/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMinorReviews)))
+	mux.Handle("POST /reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.CreateReview)))
+	mux.Handle("GET /me/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMyReviews)))
 
 	log.Println("Starting server on localhost:8080")
-	return http.ListenAndServe("localhost:8080", nil)
+	return http.ListenAndServe("localhost:8080", mux)
 }
