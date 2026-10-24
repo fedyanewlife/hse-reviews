@@ -13,6 +13,9 @@ import (
 	"hse-reviews/internal/minors"
 	"hse-reviews/internal/repository"
 	"hse-reviews/internal/reviews"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
 func Run() error {
@@ -41,10 +44,9 @@ func Run() error {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
-	})
+	api := humago.New(mux, config.NewHumaConfig())
+
+	huma.Get(api, "/health", health)
 	mux.HandleFunc("GET /auth/login", authProvider.Login)
 	mux.HandleFunc("GET /auth/callback", authProvider.Callback)
 	mux.HandleFunc("POST /auth/logout", authProvider.Logout)
