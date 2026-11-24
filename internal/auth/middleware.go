@@ -3,8 +3,11 @@ package auth
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"net/http"
 )
+
+var ErrSessionNotFound = errors.New("session not found")
 
 type userIDContextKey struct{}
 
@@ -17,14 +20,14 @@ func (p *Provider) RequireSession(next http.Handler) http.Handler {
 		}
 
 		tokenHash := sha256.Sum256([]byte(cookie.Value))
-		userID, found, err := p.authStore.FindUserIDBySessionHash(r.Context(), tokenHash)
+		userID, err := p.authStore.FindUserIDBySessionHash(r.Context(), tokenHash)
 		if err != nil {
+			if errors.Is(err, ErrSessionNotFound) {
+				p.clearSessionCookie(w)
+				http.Error(w, "authentication required", http.StatusUnauthorized)
+				return
+			}
 			http.Error(w, "failed to validate session", http.StatusInternalServerError)
-			return
-		}
-		if !found {
-			p.clearSessionCookie(w)
-			http.Error(w, "authentication required", http.StatusUnauthorized)
 			return
 		}
 
