@@ -10,11 +10,9 @@ import (
 
 	"hse-reviews/internal/auth"
 	"hse-reviews/internal/config"
-	"hse-reviews/internal/minors"
 	"hse-reviews/internal/repository"
 	"hse-reviews/internal/reviews"
 
-	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
@@ -39,14 +37,13 @@ func Run() error {
 		return fmt.Errorf("auth: %w", err)
 	}
 
-	minorsHandler := minors.NewHandler(db.Pool())
 	reviewsHandler := reviews.NewHandler(db.Pool())
 
 	mux := http.NewServeMux()
 
 	api := humago.New(mux, config.NewHumaConfig())
+	RegisterRoutes(api, db, authProvider)
 
-	huma.Get(api, "/health", health)
 	mux.HandleFunc("GET /auth/login", authProvider.Login)
 	mux.HandleFunc("GET /auth/callback", authProvider.Callback)
 	mux.HandleFunc("POST /auth/logout", authProvider.Logout)
@@ -60,8 +57,6 @@ func Run() error {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]int32{"user_id": userID})
 	})))
-	mux.Handle("GET /minors", authProvider.RequireSession(http.HandlerFunc(minorsHandler.GetMinors)))
-	mux.Handle("GET /minors/{id}", authProvider.RequireSession(http.HandlerFunc(minorsHandler.GetMinor)))
 	mux.Handle("GET /minors/{id}/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMinorReviews)))
 	mux.Handle("POST /reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.CreateReview)))
 	mux.Handle("GET /me/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMyReviews)))
