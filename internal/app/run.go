@@ -57,8 +57,6 @@ func Run() error {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]int32{"user_id": userID})
 	})))
-	mux.Handle("GET /minors/{id}/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMinorReviews)))
-	mux.Handle("POST /reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.CreateReview)))
 	mux.Handle("GET /me/reviews", authProvider.RequireSession(http.HandlerFunc(reviewsHandler.GetMyReviews)))
 
 	log.Println("Starting server on localhost:8080")
