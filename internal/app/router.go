@@ -14,6 +14,7 @@ func RegisterRoutes(api huma.API, db *repository.Postgres, authProvider *auth.Pr
 
 	authorized := huma.NewGroup(api)
 	authorized.UseMiddleware(authProvider.RequireSessionHuma(authorized))
+	authorized.UseSimpleModifier(func(o *huma.Operation) { o.Security = []map[string][]string{{"session": {}}} })
 
 	minors.RegisterRoutes(authorized, db)
 	reviews.RegisterRoutes(authorized, db)

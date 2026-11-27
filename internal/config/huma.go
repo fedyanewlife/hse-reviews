@@ -7,5 +7,13 @@ func NewHumaConfig() huma.Config {
 	config.CreateHooks = nil
 	config.DocsRenderer = huma.DocsRendererScalar
 
+	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"session": {
+			Type: "apiKey",
+			Name: "session",
+			In:   "cookie",
+		},
+	}
+
 	return config
 }
