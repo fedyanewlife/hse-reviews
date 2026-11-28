@@ -67,6 +67,13 @@
   --logo: #0f2d69;
   /* rating star — icon only, never text */
   --star: #f2a900;
+  /* review ratings, from negative to positive */
+  --review-rating-1: #d32f2f;
+  --review-rating-2: #e87522;
+  --review-rating-3: #e3ae23;
+  --review-rating-4: #66a95d;
+  --review-rating-5: #2e7d32;
+  --review-rating-endpoint-fg: var(--white);
 }
 
 /* Dark theme: data-theme="dark" on <html> (or any container). */
@@ -114,6 +121,12 @@
   --link-hover: var(--night-300);
   --logo: #7da0d2;
   --star: #ffc533;
+  --review-rating-1: #ef6767;
+  --review-rating-2: #f0954d;
+  --review-rating-3: #eec44b;
+  --review-rating-4: #8bc981;
+  --review-rating-5: #5cb86c;
+  --review-rating-endpoint-fg: var(--ink-900);
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 

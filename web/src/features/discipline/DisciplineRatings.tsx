@@ -1,4 +1,4 @@
-import type { reviewSummary } from './disciplineModel';
+import { reviewRatingColor, type reviewSummary } from './disciplineModel';
 import { METRIC_CRITERIA } from './disciplineTypes';
 import styles from './DisciplinePage.module.css';
 
@@ -29,17 +29,16 @@ export function DisciplineRatings({
                 aria-valuemin={value === null ? undefined : 1}
                 aria-valuemax={value === null ? undefined : 5}
                 aria-valuenow={value ?? undefined}
-                data-accent={key === 'interest' || key === 'usefulness'}
               >
-                {[0, 1, 2, 3, 4].map((segment) => (
-                  <span key={segment} aria-hidden="true">
-                    <i
-                      style={{
-                        width: `${Math.max(0, Math.min(1, (value ?? 0) - segment)) * 100}%`,
-                      }}
-                    />
-                  </span>
-                ))}
+                {value !== null && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: `${(value / 5) * 100}%`,
+                      backgroundColor: reviewRatingColor(key, value),
+                    }}
+                  />
+                )}
               </div>
             </div>
           );

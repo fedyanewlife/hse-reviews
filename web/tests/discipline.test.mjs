@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-let server, model, api, demoRepository, ReviewCard;
+let server, model, api, demoRepository, ReviewCard, Ratings;
 before(async () => {
   server = await createServer({
     server: { middlewareMode: true, hmr: false, ws: false },
@@ -18,6 +18,9 @@ before(async () => {
   demoRepository = createDemoCatalogRepository({ getItem: () => null, setItem() {} });
   ({ DisciplineReviewCard: ReviewCard } = await server.ssrLoadModule(
     '/src/features/discipline/DisciplineReviewCard.tsx',
+  ));
+  ({ DisciplineRatings: Ratings } = await server.ssrLoadModule(
+    '/src/features/discipline/DisciplineRatings.tsx',
   ));
 });
 after(async () => {
@@ -43,6 +46,40 @@ const records = [
   review('3', 4, 'studying'),
   review('4', 1, 'unknown'),
 ];
+
+test('rating colors reverse for difficulty and workload', () => {
+  const levels = [1, 2, 3, 4, 5];
+  const colors = levels.map((level) => `var(--review-rating-${level})`);
+  for (const criterion of ['interest', 'usefulness']) {
+    assert.deepEqual(
+      levels.map((level) => model.reviewRatingColor(criterion, level)),
+      colors,
+    );
+  }
+  for (const criterion of ['difficulty', 'workload']) {
+    assert.deepEqual(
+      levels.map((level) => model.reviewRatingColor(criterion, level)),
+      [...colors].reverse(),
+    );
+  }
+});
+
+test('each average fills a single bar with the color for its value', () => {
+  const html = renderToStaticMarkup(
+    createElement(Ratings, {
+      averages: { difficulty: 1, workload: 5, interest: 2.5, usefulness: null, recommendation: 4 },
+    }),
+  );
+  const fills = Array.from(
+    html.matchAll(/<span[^>]*style="width:([^;]+);background-color:([^"]+)"/g),
+    ([, width, color]) => [width, color],
+  );
+  assert.deepEqual(fills, [
+    ['20%', 'var(--review-rating-5)'],
+    ['100%', 'var(--review-rating-1)'],
+    ['50%', 'color-mix(in oklab, var(--review-rating-2), var(--review-rating-3) 50%)'],
+  ]);
+});
 
 test('summary computes recommendation averages and distribution', () => {
   const summary = model.reviewSummary(records);

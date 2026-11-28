@@ -1,6 +1,9 @@
+import type { CSSProperties } from 'react';
 import { Star } from 'lucide-react';
 import { Icon } from '../../components/ui/Icon';
 import { cx } from '../../lib/cx';
+import type { ReviewCriterion } from '../catalog/catalogTypes';
+import { reviewRatingColor } from '../discipline/disciplineModel';
 import styles from './ReviewFormPage.module.css';
 
 export function RatingInput({
@@ -12,7 +15,7 @@ export function RatingInput({
   error,
   stars = false,
 }: {
-  name: string;
+  name: ReviewCriterion;
   label: string;
   descriptionId?: string;
   value?: number;
@@ -47,6 +50,11 @@ export function RatingInput({
                 value === rating && styles.selected,
                 stars && rating <= (value ?? 0) && styles.filledStar,
               )}
+              style={
+                stars
+                  ? undefined
+                  : ({ '--rating-color': reviewRatingColor(name, rating) } as CSSProperties)
+              }
             >
               {stars ? <Icon icon={Star} size={30} /> : rating}
             </span>

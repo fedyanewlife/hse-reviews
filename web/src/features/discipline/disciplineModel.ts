@@ -3,6 +3,17 @@ import type { PublishedReview, ReviewSort } from './disciplineTypes';
 
 export const disciplineHref = (id: string) => `/disciplines/${encodeURIComponent(id)}`;
 
+export function reviewRatingColor(criterion: ReviewCriterion, rating: number) {
+  const level = criterion === 'difficulty' || criterion === 'workload' ? 6 - rating : rating;
+  const lowerLevel = Math.floor(level);
+  const lowerColor = `var(--review-rating-${lowerLevel})`;
+  if (level === lowerLevel) return lowerColor;
+
+  const upperColor = `var(--review-rating-${lowerLevel + 1})`;
+  const upperWeight = (level - lowerLevel) * 100;
+  return `color-mix(in oklab, ${lowerColor}, ${upperColor} ${upperWeight}%)`;
+}
+
 export function completionLabel(
   review: Pick<PublishedReview, 'completionStatus' | 'completionYear'>,
 ) {

@@ -175,26 +175,17 @@
   font-size: var(--type-body);
 }
 .meter {
-  display: flex;
   grid-column: 1 / -1;
-  gap: var(--space-1);
-}
-.meter > span {
-  flex: 1;
   height: var(--space-3);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
   background: var(--surface-muted);
 }
-.meter i {
+.meter > span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--text);
-}
-.meter[data-accent='true'] i {
-  background: var(--discipline-accent);
 }
 .metricValue {
   font: var(--weight-semibold) var(--type-h2)/1.2 var(--font-display);
