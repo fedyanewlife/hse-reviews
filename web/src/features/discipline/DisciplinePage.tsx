@@ -11,7 +11,7 @@ import { isDemoCatalog } from '../catalog/catalogRepository';
 import { reviewCount } from '../catalog/catalogModel';
 import { useCatalog } from '../catalog/useCatalog';
 import { useDisciplineReviews } from '../catalog/useDisciplineReviews';
-import { disciplineHref, reviewSummary, sortReviews } from './disciplineModel';
+import { reviewSummary, sortReviews } from './disciplineModel';
 import { DisciplineRatings } from './DisciplineRatings';
 import { DisciplineReviewCard } from './DisciplineReviewCard';
 import type { ReviewSort } from './disciplineTypes';
@@ -33,9 +33,6 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
   const summary = reviewSummary(data.items);
   const sorted = sortReviews(data.items, sort);
   const visible = sorted.slice(0, limit);
-  const related = catalog.items
-    .filter((value) => value.id !== item?.id && value.direction === item?.direction)
-    .slice(0, 3);
 
   useEffect(() => {
     document.title = `${item?.title ?? 'Майнор'} — ОтзоВышка`;
@@ -248,28 +245,6 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
                     </div>
                   )}
                 </section>
-                {related.length > 0 && (
-                  <section className={styles.panel} aria-labelledby="related-title">
-                    <h2 id="related-title">Ещё в группе «{DIRECTIONS[item.direction].label}»</h2>
-                    <ul className={styles.related}>
-                      {related.map((value) => (
-                        <li key={value.id}>
-                          <a href={disciplineHref(value.id)}>
-                            <span className={styles.relatedDot} />
-                            <span>{value.title}</span>
-                            <small>
-                              <Icon icon={Star} size={12} className={styles.star} />
-                              {value.rating?.toLocaleString('ru-RU', {
-                                minimumFractionDigits: 1,
-                                maximumFractionDigits: 1,
-                              }) ?? '—'}
-                            </small>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
               </div>
             )}
             <div
