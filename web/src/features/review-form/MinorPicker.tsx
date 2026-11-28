@@ -94,7 +94,7 @@ export function MinorPicker({
                     <strong>{item.title}</strong>
                     <small>
                       <DirectionMark direction={item.direction} size="s" />
-                      {item.facultyLabel ?? item.faculty}
+                      {item.faculty}
                     </small>
                   </span>
                   {item.id === value && <Icon icon={Check} size={18} />}

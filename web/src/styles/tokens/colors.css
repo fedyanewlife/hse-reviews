@@ -49,6 +49,7 @@
   --border: var(--line-200);
   --border-strong: var(--line-300);
   --border-focus: var(--ink-900);
+  --border-error: #b3261e;
   --action-bg: var(--ink-900);
   --action-bg-hover: var(--ink-700);
   --action-fg: var(--white);
@@ -97,6 +98,7 @@
   --border: var(--night-700);
   --border-strong: var(--night-600);
   --border-focus: var(--night-50);
+  --border-error: #ff8a80;
   --action-bg: var(--night-50);
   --action-bg-hover: var(--night-100);
   --action-fg: var(--night-950);

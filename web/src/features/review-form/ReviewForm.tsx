@@ -43,11 +43,13 @@ export function ReviewForm({
   const draftKey = reviewDraftStorageKey(demo);
   const [draft, setDraft] = useState(() => initialDraft(items, selectedId, readDraft(draftKey)));
   const [tried, setTried] = useState(false);
+  const [consentTouched, setConsentTouched] = useState(false);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const submitting = useRef(false);
   const options = completionOptions();
   const errors = validateReviewDraft(draft, items, options);
+  const consentError = tried || consentTouched ? errors.consent : undefined;
   const answered = completedAnswers(draft, items, options);
   const completion = options.find((value) => value.value === draft.completion)?.label;
   useEffect(() => {
@@ -243,15 +245,18 @@ export function ReviewForm({
               required
               name="consent"
               checked={draft.consent}
-              onChange={(event) => update({ consent: event.target.checked })}
-              aria-invalid={tried && !!errors.consent}
-              aria-describedby={tried && errors.consent ? 'consent-error' : undefined}
+              onChange={(event) => {
+                setConsentTouched(true);
+                update({ consent: event.target.checked });
+              }}
+              aria-invalid={!!consentError}
+              aria-describedby={consentError ? 'consent-error' : undefined}
             />
             <span>Согласен на публикацию отзыва в анонимном виде после проверки</span>
           </label>
-          {tried && errors.consent && (
+          {consentError && (
             <p className={styles.fieldError} id="consent-error">
-              {errors.consent}
+              {consentError}
             </p>
           )}
           {!demo && (
