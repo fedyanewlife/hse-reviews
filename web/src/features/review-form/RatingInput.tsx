@@ -14,16 +14,18 @@ export function RatingInput({
 }: {
   name: string;
   label: string;
-  descriptionId: string;
+  descriptionId?: string;
   value?: number;
   onChange: (value: number) => void;
   error?: string;
   stars?: boolean;
 }) {
+  const describedBy = [descriptionId, error && `${name}-error`].filter(Boolean).join(' ');
+
   return (
     <fieldset
       className={cx(styles.ratingGroup, stars && styles.starGroup)}
-      aria-describedby={`${descriptionId}${error ? ` ${name}-error` : ''}`}
+      aria-describedby={describedBy || undefined}
       aria-invalid={!!error}
     >
       <legend className={stars ? styles.srOnly : undefined}>{label}</legend>

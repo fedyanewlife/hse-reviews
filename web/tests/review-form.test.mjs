@@ -167,5 +167,9 @@ test('form uses native keyboard radios, labelled optional text fields and an exp
   assert.match(html, /Отправить отзыв/);
   assert.match(html, /name="experience"/);
   assert.match(html, /name="advice"/);
+  assert.doesNotMatch(
+    html,
+    /Эта оценка влияет на рейтинг майнора|Необязательно|recommendation-note/,
+  );
   assert.doesNotMatch(html, /На проверке|Опубликован|проверка занимает до суток/);
 });

@@ -178,14 +178,10 @@ export function ReviewForm({
           data-field="recommendation"
         >
           <h2 id="recommendation-heading">Порекомендовал бы этот майнор?</h2>
-          <p className={styles.recommendationNote} id="recommendation-note">
-            Эта оценка влияет на рейтинг майнора.
-          </p>
           <RatingInput
             stars
             name="recommendation"
             label="Твоя рекомендация"
-            descriptionId="recommendation-note"
             value={draft.ratings.recommendation}
             onChange={(value) => update({ ratings: { ...draft.ratings, recommendation: value } })}
             error={tried ? errors.recommendation : undefined}
@@ -196,9 +192,7 @@ export function ReviewForm({
           aria-labelledby="experience-heading"
           data-field="experience"
         >
-          <h2 id="experience-heading">
-            Расскажи подробнее <span>Необязательно</span>
-          </h2>
+          <h2 id="experience-heading">Расскажи подробнее</h2>
           <textarea
             name="experience"
             aria-labelledby="experience-heading"
@@ -220,9 +214,7 @@ export function ReviewForm({
           )}
         </section>
         <section className={styles.section} aria-labelledby="advice-heading" data-field="advice">
-          <h2 id="advice-heading">
-            Что стоит знать перед выбором <span>Необязательно</span>
-          </h2>
+          <h2 id="advice-heading">Что стоит знать перед выбором</h2>
           <textarea
             name="advice"
             aria-labelledby="advice-heading"

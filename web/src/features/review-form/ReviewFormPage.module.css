@@ -93,14 +93,7 @@
   font: 600 20px/1.4 var(--font-display);
   letter-spacing: var(--tracking-display);
 }
-.section h2 > span {
-  display: inline-block;
-  margin-left: 8px;
-  color: var(--text-2);
-  font: 500 12px/1.5 var(--font-body);
-  letter-spacing: normal;
-}
-.section h2 + :is(.minorTrigger, .completionOptions, textarea) {
+.section h2 + :is(.minorTrigger, .completionOptions, .starGroup, textarea) {
   margin-top: var(--space-4);
 }
 .ratingsHeading {
@@ -111,15 +104,11 @@
   gap: var(--space-1) var(--space-4);
   margin-bottom: var(--space-4);
 }
-.ratingsHeading > p,
-.recommendationNote {
+.ratingsHeading > p {
   margin: 0;
   color: var(--text-2);
   font-size: var(--type-sm);
   line-height: var(--lh-sm);
-}
-.recommendationNote {
-  margin: var(--space-1) 0 var(--space-3);
 }
 .minorTrigger {
   display: flex;
@@ -557,10 +546,6 @@
   }
   .preview {
     margin-bottom: var(--space-4);
-  }
-  .section h2 > span {
-    margin: 6px 0 0;
-    display: block;
   }
   .ratingOptions {
     gap: 6px;
