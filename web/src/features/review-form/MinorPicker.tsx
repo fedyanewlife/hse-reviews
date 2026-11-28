@@ -57,7 +57,7 @@ export function MinorPicker({
           <span className={styles.selectedMinor}>
             <strong>{selected.title}</strong>
             <DirectionMark direction={selected.direction} size="s" />
-            <span>{selected.facultyLabel ?? selected.faculty}</span>
+            <span>{selected.faculty}</span>
           </span>
         ) : (
           <span>Выбрать майнор</span>

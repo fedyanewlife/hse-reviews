@@ -28,9 +28,9 @@ export type CatalogFilters = {
 
 export const REVIEW_CRITERIA = [
   { key: 'difficulty', label: 'Сложность' },
-  { key: 'workload', label: 'Нагрузка' },
   { key: 'interest', label: 'Интерес' },
-  { key: 'usefulness', label: 'Полезность' },
+  { key: 'workload', label: 'Нагрузка' },
+  { key: 'usefulness', label: 'Польза' },
   { key: 'recommendation', label: 'Готовность рекомендовать' },
 ] as const;
 

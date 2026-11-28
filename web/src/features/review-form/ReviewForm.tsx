@@ -3,8 +3,7 @@ import { ShieldCheck } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { errorMessage, isUnauthorized } from '../../shared/api/client';
-import { METRIC_CRITERIA } from '../discipline/disciplineTypes';
-import type { Discipline, ReviewInput } from '../catalog/catalogTypes';
+import { REVIEW_CRITERIA, type Discipline, type ReviewInput } from '../catalog/catalogTypes';
 import { MinorPicker } from './MinorPicker';
 import { RatingInput } from './RatingInput';
 import { ReviewPreview } from './ReviewPreview';
@@ -21,6 +20,8 @@ import {
   type ReviewDraft,
 } from './reviewFormModel';
 import styles from './ReviewFormPage.module.css';
+
+const FORM_METRICS = REVIEW_CRITERIA.filter(({ key }) => key !== 'recommendation');
 
 function readDraft(key: string) {
   try {
@@ -160,7 +161,7 @@ export function ReviewForm({
             <p id="criteria-scale">1 — минимум, 5 — максимум</p>
           </div>
           <div className={styles.criteriaGrid}>
-            {METRIC_CRITERIA.map(({ key, label }) => (
+            {FORM_METRICS.map(({ key, label }) => (
               <div key={key} data-field={key}>
                 <RatingInput
                   name={key}

@@ -10,7 +10,8 @@ const items = [
     id: '42',
     title: 'Анализ данных',
     direction: 'it',
-    faculty: 'ФКН',
+    faculty: 'Факультет компьютерных наук',
+    facultyLabel: 'ФКН',
     rating: null,
     reviewCount: 0,
     reviews: [],
@@ -19,7 +20,8 @@ const items = [
     id: '77',
     title: 'Менеджмент',
     direction: 'biz',
-    faculty: 'ВШБ',
+    faculty: 'Высшая школа бизнеса',
+    facultyLabel: 'ВШБ',
     rating: null,
     reviewCount: 0,
     reviews: [],
@@ -159,7 +161,16 @@ test('form uses native keyboard radios, labelled optional text fields and an exp
     }),
   );
   assert.match(html, /Анализ данных/);
+  assert.match(html, />Факультет компьютерных наук<\/span>/);
+  assert.doesNotMatch(html, />ФКН<\/span>/);
   assert.match(html, /type="radio"[^>]*name="difficulty"/);
+  assert.deepEqual(
+    Array.from(
+      html.matchAll(/<div data-field="(difficulty|interest|workload|usefulness)"/g),
+      ([, key]) => key,
+    ),
+    ['difficulty', 'interest', 'workload', 'usefulness'],
+  );
   const checkbox = html.match(/<input[^>]*name="consent"[^>]*>/)?.[0] ?? '';
   assert.match(checkbox, /type="checkbox"/);
   assert.doesNotMatch(checkbox, /checked/);
