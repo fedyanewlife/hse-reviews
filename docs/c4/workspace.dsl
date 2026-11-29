@@ -7,10 +7,10 @@ workspace "ОтзоВышка" {
         hseReviews = softwareSystem "ОтзоВышка" "Сервис отзывов для выбора дисциплин и преподавателей в ВШЭ." "ОтзоВышка" {
             web = container "Веб-интерфейс" "Предоставляет пользователям доступ к функциям ОтзоВышки через браузер." "React, TypeScript" "Веб-интерфейс"
             backend = container "Бэкенд" "Предоставляет API ОтзоВышки и управляет пользовательскими сессиями." "Go" "Бэкенд" {
-                auth = component "API входа" "Управляет входом и сессиями." "Go, OIDC"
-                minorCatalog = component "API каталога майноров" "Возвращает список и карточки майноров." "Go"
-                reviews = component "API отзывов" "Принимает отзывы на проверку." "Go"
-                dataAccess = component "Доступ к данным" "Выполняет запросы к PostgreSQL." "Go, pgx"
+                auth = component "API\nаутентификации" "Управляет входом и сессиями." "Go, OIDC"
+                catalog = component "API каталога" "Предоставляет данные каталога." "Go"
+                reviews = component "API отзывов" "Позволяет читать и оставлять отзывы." "Go"
+                dataAccess = component "Доступ к данным" "Предоставляет доступ к базе данных." "Go"
             }
             database = container "База данных" "Хранит каталог, отзывы, пользовательские сессии и другие данные ОтзоВышки." "PostgreSQL" "База данных"
         }
@@ -29,11 +29,11 @@ workspace "ОтзоВышка" {
         backend -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь"
 
         web -> auth "Вход и выход" "HTTP" "Связь"
-        web -> minorCatalog "Запрашивает майноры" "JSON/HTTP" "Связь"
+        web -> catalog "Запрашивает данные каталога" "JSON/HTTP" "Связь"
         web -> reviews "Читает и отправляет отзывы" "JSON/HTTP" "Связь"
         auth -> hseAuth "Обменивает код на токены" "OpenID Connect" "Связь"
         auth -> dataAccess "Сохраняет пользователей и сессии" "" "Связь"
-        minorCatalog -> dataAccess "Читает каталог" "" "Связь"
+        catalog -> dataAccess "Читает каталог" "" "Связь"
         reviews -> dataAccess "Читает и сохраняет отзывы" "" "Связь"
         dataAccess -> database "Читает и записывает данные" "SQL" "Связь"
     }
@@ -133,6 +133,8 @@ workspace "ОтзоВышка" {
 
             element "Component" {
                 shape Component
+                width 540
+                height 300
                 background #FFFFFF
                 color #1168BD
                 stroke #1168BD
