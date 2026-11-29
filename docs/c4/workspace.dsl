@@ -41,21 +41,21 @@ workspace "ОтзоВышка" {
     views {
         systemContext hseReviews "1-context" {
             title "[Контекст] ОтзоВышка"
-            description "Диаграмма контекста для сервиса «ОтзоВышка»."
+            description "Диаграмма контекста «ОтзоВышки»."
             include *
             autoLayout lr
         }
 
         container hseReviews "2-container" {
             title "[Контейнер] ОтзоВышка"
-            description "Диаграмма контейнера для сервиса «ОтзоВышка»."
+            description "Диаграмма контейнеров «ОтзоВышки»."
             include *
             autoLayout lr
         }
 
         component backend "3-component" {
             title "[Компонент] ОтзоВышка - Бэкенд"
-            description "Диаграмма компонентов бэкенда для сервиса «ОтзоВышка»."
+            description "Диаграмма компонентов бэкенда «ОтзоВышки»."
             include *
             autoLayout lr
         }
