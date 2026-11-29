@@ -44,9 +44,6 @@ func Run() error {
 	api := humago.New(mux, config.NewHumaConfig())
 	RegisterRoutes(api, db, authProvider)
 
-	mux.HandleFunc("GET /auth/login", authProvider.Login)
-	mux.HandleFunc("GET /auth/callback", authProvider.Callback)
-	mux.HandleFunc("POST /auth/logout", authProvider.Logout)
 	mux.Handle("GET /me", authProvider.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := auth.UserIDFromContext(r.Context())
 		if !ok {

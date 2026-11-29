@@ -1,120 +1,139 @@
 package auth
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
-	"encoding/json"
 	"net/http"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"golang.org/x/oauth2"
 )
 
-func (p *Provider) Login(w http.ResponseWriter, r *http.Request) {
+type LoginResponse struct {
+	Location   string        `header:"Location"`
+	SetCookies []http.Cookie `header:"Set-Cookie"`
+}
+
+func (p *Provider) Login(_ context.Context, _ *struct{}) (*LoginResponse, error) {
 	state := randomValue()
 	nonce := randomValue()
 	codeVerifier := oauth2.GenerateVerifier()
-
-	p.setFlowCookie(w, stateCookieName, state)
-	p.setFlowCookie(w, nonceCookieName, nonce)
-	p.setFlowCookie(w, codeVerifierCookieName, codeVerifier)
 
 	redirectURL := p.oauthConfig.AuthCodeURL(
 		state,
 		oauth2.SetAuthURLParam("nonce", nonce),
 		oauth2.S256ChallengeOption(codeVerifier),
 	)
-	http.Redirect(w, r, redirectURL, http.StatusFound)
+
+	return &LoginResponse{
+		Location: redirectURL,
+		SetCookies: []http.Cookie{
+			p.flowCookie(stateCookieName, state),
+			p.flowCookie(nonceCookieName, nonce),
+			p.flowCookie(codeVerifierCookieName, codeVerifier),
+		},
+	}, nil
 }
 
-func (p *Provider) Callback(w http.ResponseWriter, r *http.Request) {
-	state, stateErr := p.getFlowCookie(r, stateCookieName)
-	nonce, nonceErr := p.getFlowCookie(r, nonceCookieName)
-	codeVerifier, verifierErr := p.getFlowCookie(r, codeVerifierCookieName)
+type CallbackRequest struct {
+	State         string `query:"state"`
+	Code          string `query:"code"`
+	ProviderError string `query:"error"`
+	StateCookie   string `cookie:"state"`
+	Nonce         string `cookie:"nonce"`
+	CodeVerifier  string `cookie:"code_verifier"`
+}
 
-	queryState := r.URL.Query().Get("state")
-	if stateErr != nil || nonceErr != nil || verifierErr != nil ||
-		queryState == "" || subtle.ConstantTimeCompare([]byte(queryState), []byte(state)) != 1 {
-		http.Error(w, "invalid authentication state", http.StatusBadRequest)
-		return
+type CallbackResponse struct {
+	SetCookies []http.Cookie `header:"Set-Cookie"`
+	Body       struct {
+		Status  string `json:"status" enum:"ok"`
+		Issuer  string `json:"issuer"`
+		Subject string `json:"subject"`
+	}
+}
+
+func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*CallbackResponse, error) {
+	if in.State == "" || in.Nonce == "" || in.CodeVerifier == "" ||
+		subtle.ConstantTimeCompare([]byte(in.State), []byte(in.StateCookie)) != 1 {
+		return nil, huma.Error400BadRequest("invalid authentication state")
 	}
 
-	p.clearFlowCookie(w, stateCookieName)
-	p.clearFlowCookie(w, nonceCookieName)
-	p.clearFlowCookie(w, codeVerifierCookieName)
-
-	if errParam := r.URL.Query().Get("error"); errParam != "" {
-		http.Error(w, "authentication failed", http.StatusBadRequest)
-		return
+	expiredCookies := p.expiredFlowCookies()
+	callbackError := func(status int, message string) error {
+		headers := make(http.Header)
+		for _, cookie := range expiredCookies {
+			headers.Add("Set-Cookie", cookie.String())
+		}
+		return huma.ErrorWithHeaders(huma.NewError(status, message), headers)
 	}
 
-	code := r.URL.Query().Get("code")
-	if code == "" {
-		http.Error(w, "missing authorization code", http.StatusBadRequest)
-		return
+	if in.ProviderError != "" {
+		return nil, callbackError(http.StatusBadRequest, "authentication failed")
+	}
+	if in.Code == "" {
+		return nil, callbackError(http.StatusBadRequest, "missing authorization code")
 	}
 
-	oauth2Token, err := p.oauthConfig.Exchange(r.Context(), code, oauth2.VerifierOption(codeVerifier))
+	oauth2Token, err := p.oauthConfig.Exchange(ctx, in.Code, oauth2.VerifierOption(in.CodeVerifier))
 	if err != nil {
-		http.Error(w, "token exchange failed", http.StatusBadGateway)
-		return
+		return nil, callbackError(http.StatusBadGateway, "token exchange failed")
 	}
 
 	idToken, ok := oauth2Token.Extra("id_token").(string)
 	if !ok {
-		http.Error(w, "missing id_token", http.StatusBadGateway)
-		return
+		return nil, callbackError(http.StatusBadGateway, "missing id_token")
 	}
 
-	token, err := p.verifier.Verify(r.Context(), idToken)
+	token, err := p.verifier.Verify(ctx, idToken)
 	if err != nil {
-		http.Error(w, "token verification failed", http.StatusBadGateway)
-		return
+		return nil, callbackError(http.StatusBadGateway, "token verification failed")
 	}
 
-	if token.Subject == "" || subtle.ConstantTimeCompare([]byte(token.Nonce), []byte(nonce)) != 1 {
-		http.Error(w, "authentication failed", http.StatusBadGateway)
-		return
+	if token.Subject == "" || subtle.ConstantTimeCompare([]byte(token.Nonce), []byte(in.Nonce)) != 1 {
+		return nil, callbackError(http.StatusBadGateway, "authentication failed")
 	}
 
-	userID, err := p.authStore.UpsertUser(r.Context(), token.Issuer, token.Subject)
+	userID, err := p.authStore.UpsertUser(ctx, token.Issuer, token.Subject)
 	if err != nil {
-		http.Error(w, "failed to save user", http.StatusInternalServerError)
-		return
+		return nil, callbackError(http.StatusInternalServerError, "failed to save user")
 	}
 
 	sessionToken := randomValue()
 	sessionTokenHash := sha256.Sum256([]byte(sessionToken))
 	expiresAt := time.Now().Add(sessionCookieTTL)
-	if err := p.authStore.CreateSession(r.Context(), userID, sessionTokenHash, expiresAt); err != nil {
-		http.Error(w, "failed to create session", http.StatusInternalServerError)
-		return
+	if err := p.authStore.CreateSession(ctx, userID, sessionTokenHash, expiresAt); err != nil {
+		return nil, callbackError(http.StatusInternalServerError, "failed to create session")
 	}
 
-	p.setSessionCookie(w, sessionToken)
-
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"status":  "ok",
-		"issuer":  token.Issuer,
-		"subject": token.Subject,
-	})
+	resp := &CallbackResponse{SetCookies: append(expiredCookies, p.sessionCookie(sessionToken))}
+	resp.Body.Status = "ok"
+	resp.Body.Issuer = token.Issuer
+	resp.Body.Subject = token.Subject
+	return resp, nil
 }
 
-func (p *Provider) Logout(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie(sessionCookieName)
-	if err == nil && cookie.Value != "" {
-		tokenHash := sha256.Sum256([]byte(cookie.Value))
-		if err := p.authStore.DeleteSession(r.Context(), tokenHash); err != nil {
-			http.Error(w, "failed to delete session", http.StatusInternalServerError)
-			return
+type LogoutRequest struct {
+	Session string `cookie:"session"`
+}
+
+type LogoutResponse struct {
+	SetCookie http.Cookie `header:"Set-Cookie"`
+}
+
+func (p *Provider) Logout(ctx context.Context, in *LogoutRequest) (*LogoutResponse, error) {
+	if in.Session != "" {
+		tokenHash := sha256.Sum256([]byte(in.Session))
+		if err := p.authStore.DeleteSession(ctx, tokenHash); err != nil {
+			return nil, huma.Error500InternalServerError("failed to delete session")
 		}
 	}
 
-	p.clearSessionCookie(w)
-	w.WriteHeader(http.StatusNoContent)
+	return &LogoutResponse{SetCookie: p.expiredSessionCookie()}, nil
 }
 
 func randomValue() string {

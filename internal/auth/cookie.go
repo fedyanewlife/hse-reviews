@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"fmt"
 	"net/http"
 	"time"
 )
@@ -19,8 +18,8 @@ const (
 	sessionCookieTTL = 5 * time.Minute
 )
 
-func (p *Provider) setFlowCookie(w http.ResponseWriter, name, value string) {
-	http.SetCookie(w, &http.Cookie{
+func (p *Provider) flowCookie(name, value string) http.Cookie {
+	return http.Cookie{
 		Name:     name,
 		Value:    value,
 		Path:     flowCookiePath,
@@ -28,11 +27,11 @@ func (p *Provider) setFlowCookie(w http.ResponseWriter, name, value string) {
 		HttpOnly: true,
 		Secure:   p.cookieSecure,
 		SameSite: http.SameSiteLaxMode,
-	})
+	}
 }
 
-func (p *Provider) setSessionCookie(w http.ResponseWriter, value string) {
-	http.SetCookie(w, &http.Cookie{
+func (p *Provider) sessionCookie(value string) http.Cookie {
+	return http.Cookie{
 		Name:     sessionCookieName,
 		Value:    value,
 		Path:     sessionCookiePath,
@@ -40,31 +39,26 @@ func (p *Provider) setSessionCookie(w http.ResponseWriter, value string) {
 		HttpOnly: true,
 		Secure:   p.cookieSecure,
 		SameSite: http.SameSiteLaxMode,
-	})
-}
-
-func (p *Provider) getFlowCookie(r *http.Request, name string) (string, error) {
-	cookie, err := r.Cookie(name)
-	if err != nil || cookie.Value == "" {
-		return "", fmt.Errorf("missing authentication cookie: %s", name)
 	}
-	return cookie.Value, nil
 }
 
-func (p *Provider) clearFlowCookie(w http.ResponseWriter, name string) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     name,
-		Value:    "",
-		Path:     flowCookiePath,
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   p.cookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+func (p *Provider) expiredFlowCookies() []http.Cookie {
+	var cookies []http.Cookie
+	for _, name := range []string{stateCookieName, nonceCookieName, codeVerifierCookieName} {
+		cookie := p.flowCookie(name, "")
+		cookie.MaxAge = -1
+		cookies = append(cookies, cookie)
+	}
+	return cookies
 }
 
 func (p *Provider) clearSessionCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
+	cookie := p.expiredSessionCookie()
+	http.SetCookie(w, &cookie)
+}
+
+func (p *Provider) expiredSessionCookie() http.Cookie {
+	return http.Cookie{
 		Name:     sessionCookieName,
 		Value:    "",
 		Path:     sessionCookiePath,
@@ -72,5 +66,5 @@ func (p *Provider) clearSessionCookie(w http.ResponseWriter) {
 		HttpOnly: true,
 		Secure:   p.cookieSecure,
 		SameSite: http.SameSiteLaxMode,
-	})
+	}
 }
