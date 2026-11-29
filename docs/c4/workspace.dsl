@@ -54,8 +54,8 @@ workspace "ОтзоВышка" {
         }
 
         component backend "3-component" {
-            title "[Компоненты] ОтзоВышка"
-            description "Диаграмма компонента для сервиса «ОтзоВышка»."
+            title "[Компонент] ОтзоВышка - Бэкенд"
+            description "Диаграмма компонентов бэкенда для сервиса «ОтзоВышка»."
             include *
             autoLayout lr
         }
