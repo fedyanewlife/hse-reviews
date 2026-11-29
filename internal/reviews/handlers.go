@@ -2,10 +2,8 @@ package reviews
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log"
-	"net/http"
 	"strings"
 	"time"
 
@@ -24,15 +22,6 @@ const queryCreateReview = `
 	)
 	VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10, ''))
 	RETURNING id, status`
-
-const queryGetMyReviews = `
-	SELECT id, minor_id, completion_year,
-		difficulty_rating, workload_rating, interest_rating,
-		usefulness_rating, recommendation_rating,
-		experience_text, selection_advice, status, created_at, published_at
-	FROM reviews
-	WHERE user_id = $1
-	ORDER BY created_at DESC, id DESC`
 
 const queryMinorExists = `SELECT EXISTS (SELECT 1 FROM minors WHERE id = $1)`
 
@@ -114,64 +103,13 @@ func (h *Handler) CreateReview(ctx context.Context, in *CreateReviewRequest) (*C
 	return resp, nil
 }
 
-func (h *Handler) GetMyReviews(w http.ResponseWriter, r *http.Request) {
-	userID, ok := auth.UserIDFromContext(r.Context())
-	if !ok {
-		writeError(w, http.StatusUnauthorized, "Необходима авторизация")
-		return
-	}
-
-	rows, err := h.db.Query(r.Context(), queryGetMyReviews, userID)
-	if err != nil {
-		log.Printf("get my reviews: %v", err)
-		writeError(w, http.StatusInternalServerError, "Не удалось получить отзывы")
-		return
-	}
-	defer rows.Close()
-
-	reviews := make([]Review, 0)
-	for rows.Next() {
-		var review Review
-		if err := rows.Scan(
-			&review.ID,
-			&review.MinorID,
-			&review.CompletionYear,
-			&review.DifficultyRating,
-			&review.WorkloadRating,
-			&review.InterestRating,
-			&review.UsefulnessRating,
-			&review.RecommendationRating,
-			&review.ExperienceText,
-			&review.SelectionAdvice,
-			&review.Status,
-			&review.CreatedAt,
-			&review.PublishedAt,
-		); err != nil {
-			log.Printf("get my reviews: %v", err)
-			writeError(w, http.StatusInternalServerError, "Не удалось получить отзывы")
-			return
-		}
-		reviews = append(reviews, review)
-	}
-	if err := rows.Err(); err != nil {
-		log.Printf("get my reviews: %v", err)
-		writeError(w, http.StatusInternalServerError, "Не удалось получить отзывы")
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(struct {
-		Items []Review `json:"items"`
-	}{Items: reviews})
-}
-
 type GetMinorReviewsRequest struct {
 	ID int32 `path:"id"`
 }
 
 type GetMinorReviewsResponse struct {
 	Body struct {
-		Items []PublishedReview `json:"items" nullable:"false"`
+		Items []Review `json:"items" nullable:"false"`
 	}
 }
 
@@ -192,9 +130,9 @@ func (h *Handler) GetMinorReviews(ctx context.Context, in *GetMinorReviewsReques
 	}
 	defer rows.Close()
 
-	reviews := make([]PublishedReview, 0)
+	reviews := make([]Review, 0)
 	for rows.Next() {
-		var review PublishedReview
+		var review Review
 		if err := rows.Scan(
 			&review.ID,
 			&review.CompletionYear,
@@ -221,12 +159,4 @@ func (h *Handler) GetMinorReviews(ctx context.Context, in *GetMinorReviewsReques
 	resp := &GetMinorReviewsResponse{}
 	resp.Body.Items = reviews
 	return resp, nil
-}
-
-func writeError(w http.ResponseWriter, status int, msg string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"error": msg,
-	})
 }
