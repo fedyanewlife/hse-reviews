@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Star, ThumbsUp } from 'lucide-react';
-import { Button } from '../../components/ui/Button';
+import { Star } from 'lucide-react';
 import { Icon } from '../../components/ui/Icon';
 import { cx } from '../../lib/cx';
 import { completionLabel } from './disciplineModel';
@@ -11,9 +10,6 @@ type ReviewCardProps =
   | {
       preview?: false;
       review: PublishedReview;
-      voted: boolean;
-      votingEnabled: boolean;
-      onVote: () => void;
     }
   | {
       preview: true;
@@ -92,23 +88,6 @@ export function DisciplineReviewCard(props: ReviewCardProps) {
           <strong>Что стоит знать перед выбором</strong>
           <p>{review.advice}</p>
         </div>
-      )}
-      {!props.preview && (props.votingEnabled || props.review.helpfulCount !== null) && (
-        <Button
-          variant="secondary"
-          size="s"
-          className={cx(styles.helpful, props.voted && styles.helpfulSelected)}
-          aria-pressed={props.voted}
-          disabled={!props.votingEnabled}
-          title={props.votingEnabled ? undefined : 'Голосование пока недоступно'}
-          onClick={props.onVote}
-        >
-          <Icon icon={ThumbsUp} size={16} />
-          Полезно
-          {props.review.helpfulCount !== null && (
-            <span>{props.review.helpfulCount + Number(props.voted)}</span>
-          )}
-        </Button>
       )}
     </article>
   );

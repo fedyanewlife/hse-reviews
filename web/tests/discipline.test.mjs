@@ -36,7 +36,6 @@ function review(id, recommendation, status, createdAt = null) {
     ratings: { difficulty: 3, workload: 4, interest: 5, usefulness: 4, recommendation },
     experience: '',
     advice: '',
-    helpfulCount: 0,
     createdAt,
   };
 }
@@ -117,7 +116,7 @@ test('sorting reviews does not modify the source data', () => {
     ['1', '2', '3', '4'],
   );
   const dates = [
-    { ...review('a', 5, 'unknown', '2026-10-01T01:00:00+03:00'), helpfulCount: 10 },
+    review('a', 5, 'unknown', '2026-10-01T01:00:00+03:00'),
     review('b', 5, 'unknown', '2026-09-30T23:00:00Z'),
   ];
   assert.equal(model.sortReviews(dates, 'newest')[0].id, 'b');
@@ -139,7 +138,6 @@ test('published review DTO preserves five ratings, dates and nullable completion
   const decoded = api.decodePublishedReview(dto, '42');
   assert.equal(decoded.completionStatus, 'unknown');
   assert.equal(decoded.completionYear, null);
-  assert.equal(decoded.helpfulCount, null);
   assert.equal(decoded.experience, '');
   assert.equal(decoded.advice, dto.selection_advice);
   assert.equal(decoded.ratings.recommendation, 4);
@@ -156,7 +154,6 @@ test('published review DTO preserves five ratings, dates and nullable completion
     { completion_status: 'invented' },
     { completion_year: 2026.5 },
     { created_at: 'invalid' },
-    { helpful_count: -1 },
   ])
     assert.throws(() => api.decodePublishedReview({ ...dto, ...change }, '42'));
 });
@@ -212,9 +209,6 @@ test('review card shows criteria and advice without exposing the publication dat
   const html = renderToStaticMarkup(
     createElement(ReviewCard, {
       review: { ...records[0], advice: 'Проверить расписание' },
-      voted: false,
-      votingEnabled: true,
-      onVote() {},
     }),
   );
   for (const label of [
@@ -227,6 +221,5 @@ test('review card shows criteria and advice without exposing the publication dat
     'Пройден в 2025/26',
   ])
     assert.ok(html.includes(label));
-  assert.match(html, /aria-pressed="false"/);
   assert.doesNotMatch(html, /<time\b|отзыв от/iu);
 });

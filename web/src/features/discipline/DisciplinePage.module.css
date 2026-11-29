@@ -353,13 +353,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.helpful > span {
-  color: var(--text-2);
-}
-.reviewCard .helpfulSelected {
-  background: var(--surface-muted);
-  border-color: var(--text-2);
-}
 .more {
   display: flex;
   justify-content: center;

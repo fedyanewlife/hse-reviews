@@ -10,7 +10,6 @@ export type PublishedReview = {
   experience: string;
   advice: string;
   createdAt: string | null;
-  helpfulCount: number | null;
 };
 export type ReviewSort = 'newest' | 'highest' | 'lowest';
 export type DisciplineReviews = {

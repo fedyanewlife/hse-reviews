@@ -104,10 +104,6 @@ export function decodePublishedReview(value: unknown, disciplineId: string): Pub
   const createdAt = item.created_at == null ? null : text(item.created_at, 'created_at');
   if (createdAt !== null && !Number.isFinite(Date.parse(createdAt)))
     throw new ApiContractError('Invalid review date');
-  const helpfulCount =
-    item.helpful_count == null ? null : number(item.helpful_count, 'helpful_count', 0);
-  if (helpfulCount !== null && !Number.isInteger(helpfulCount))
-    throw new ApiContractError('Invalid helpful count');
   return {
     id: id(item.id),
     disciplineId,
@@ -116,7 +112,6 @@ export function decodePublishedReview(value: unknown, disciplineId: string): Pub
     experience: item.experience_text == null ? '' : text(item.experience_text, 'experience_text'),
     advice: item.selection_advice == null ? '' : text(item.selection_advice, 'selection_advice'),
     createdAt,
-    helpfulCount,
   };
 }
 

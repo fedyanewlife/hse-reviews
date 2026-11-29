@@ -57,6 +57,5 @@ export function demoPublishedReviews(item: Discipline): PublishedReview[] {
         : experiences[(index - item.reviews.length) % experiences.length]!,
     advice: (item.id === 'data-analysis' ? itTips : tips)[index % 4]!,
     createdAt: new Date(Date.UTC(2026, 9, 25 - index)).toISOString(),
-    helpfulCount: Math.max(0, 12 - index * 2),
   }));
 }

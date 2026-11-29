@@ -7,7 +7,6 @@ import { Icon } from '../../components/ui/Icon';
 import { SelectMenu } from '../../components/ui/SelectMenu';
 import { errorMessage } from '../../shared/api/client';
 import { CatalogHeader } from '../catalog/CatalogHeader';
-import { isDemoCatalog } from '../catalog/catalogRepository';
 import { reviewCount } from '../catalog/catalogModel';
 import { useCatalog } from '../catalog/useCatalog';
 import { useDisciplineReviews } from '../catalog/useDisciplineReviews';
@@ -15,7 +14,6 @@ import { reviewSummary, sortReviews } from './disciplineModel';
 import { DisciplineRatings } from './DisciplineRatings';
 import { DisciplineReviewCard } from './DisciplineReviewCard';
 import type { ReviewSort } from './disciplineTypes';
-import { useHelpfulVotes } from './useHelpfulVotes';
 import styles from './DisciplinePage.module.css';
 import { reviewFormHref } from '../review-form/reviewFormModel';
 
@@ -29,7 +27,6 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
   const [requestedReview, setRequestedReview] = useState<{ id: string } | null>(null);
   const [heroPassed, setHeroPassed] = useState(false);
   const heroActions = useRef<HTMLDivElement>(null);
-  const voting = useHelpfulVotes(isDemoCatalog, setNotice);
   const summary = reviewSummary(data.items);
   const sorted = sortReviews(data.items, sort);
   const visible = sorted.slice(0, limit);
@@ -215,13 +212,7 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
                   </div>
                   <div className={styles.reviewList}>
                     {visible.map((review) => (
-                      <DisciplineReviewCard
-                        key={review.id}
-                        review={review}
-                        voted={voting.votes.includes(review.id)}
-                        votingEnabled={isDemoCatalog}
-                        onVote={() => voting.toggle(review.id)}
-                      />
+                      <DisciplineReviewCard key={review.id} review={review} />
                     ))}
                   </div>
                   {!visible.length && (
