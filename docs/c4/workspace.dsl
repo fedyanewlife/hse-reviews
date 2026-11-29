@@ -7,10 +7,10 @@ workspace "ОтзоВышка" {
         hseReviews = softwareSystem "ОтзоВышка" "Сервис отзывов для выбора дисциплин и преподавателей в ВШЭ." "ОтзоВышка" {
             web = container "Веб-интерфейс" "Предоставляет пользователям доступ к функциям ОтзоВышки через браузер." "React, TypeScript" "Веб-интерфейс"
             backend = container "Бэкенд" "Предоставляет API ОтзоВышки и управляет пользовательскими сессиями." "Go" "Бэкенд" {
-                auth = component "API\nаутентификации" "Управляет входом и сессиями." "Go"
-                catalog = component "API каталога" "Предоставляет данные каталога." "Go"
-                reviews = component "API отзывов" "Позволяет читать и оставлять отзывы." "Go"
-                dataAccess = component "Доступ к данным" "Предоставляет доступ к базе данных." "Go, pgx"
+                auth = component "API входа" "Управляет входом и сессиями." "Go" "Компонент"
+                catalog = component "API каталога" "Предоставляет данные каталога." "Go" "Компонент"
+                reviews = component "API отзывов" "Позволяет читать и оставлять отзывы." "Go" "Компонент"
+                dataAccess = component "Доступ к данным" "Предоставляет доступ к базе данных." "Go, pgx" "Компонент"
             }
             database = container "База данных" "Хранит каталог, отзывы, пользовательские сессии и другие данные ОтзоВышки." "PostgreSQL" "База данных"
         }
@@ -28,14 +28,14 @@ workspace "ОтзоВышка" {
         backend -> database "Читает и записывает данные" "SQL" "Связь"
         backend -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь"
 
-        web -> auth "Запрашивает вход в систему" "HTTP" "Связь"
-        web -> catalog "Запрашивает каталог" "JSON/HTTP" "Связь"
-        web -> reviews "Запрашивает отзывы и отправляет новые" "JSON/HTTP" "Связь"
-        auth -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь"
-        auth -> dataAccess "Сохраняет пользователей и сессии" "" "Связь"
-        catalog -> dataAccess "Читает каталог" "" "Связь"
-        reviews -> dataAccess "Читает и сохраняет отзывы" "" "Связь"
-        dataAccess -> database "Читает и записывает данные" "SQL" "Связь"
+        web -> auth "Запрашивает вход в систему" "HTTP" "Связь компонентов"
+        web -> catalog "Запрашивает каталог" "JSON/HTTP" "Связь компонентов"
+        web -> reviews "Запрашивает отзывы и отправляет новые" "JSON/HTTP" "Связь компонентов"
+        auth -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь компонентов"
+        auth -> dataAccess "Сохраняет пользователей и сессии" "" "Связь компонентов"
+        catalog -> dataAccess "Читает каталог" "" "Связь компонентов"
+        reviews -> dataAccess "Читает и сохраняет отзывы" "" "Связь компонентов"
+        dataAccess -> database "Читает и записывает данные" "SQL" "Связь компонентов"
     }
 
     views {
@@ -131,10 +131,8 @@ workspace "ОтзоВышка" {
                 fontSize 28
             }
 
-            element "Component" {
+            element "Компонент" {
                 shape Component
-                width 540
-                height 300
                 background #FFFFFF
                 color #1168BD
                 stroke #1168BD
@@ -154,6 +152,13 @@ workspace "ОтзоВышка" {
             relationship "Связь" {
                 color #444444
                 style dashed
+            }
+
+            relationship "Связь компонентов" {
+                color #444444
+                style dashed
+                fontSize 26
+                width 240
             }
         }
 
