@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { errorMessage, isUnauthorized } from '../../shared/api/client';
 import { REVIEW_CRITERIA, type Discipline, type ReviewInput } from '../catalog/catalogTypes';
+import { METRIC_CRITERIA } from '../discipline/disciplineTypes';
 import { MinorPicker } from './MinorPicker';
 import { RatingInput } from './RatingInput';
 import { ReviewPreview } from './ReviewPreview';
@@ -48,6 +50,7 @@ export function ReviewForm({
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const submitting = useRef(false);
+  const metrics = useMediaQuery('(max-width: 768px)') ? METRIC_CRITERIA : FORM_METRICS;
   const options = completionOptions();
   const errors = validateReviewDraft(draft, items, options);
   const consentError = tried || consentTouched ? errors.consent : undefined;
@@ -68,13 +71,12 @@ export function ReviewForm({
     event.preventDefault();
     if (submitting.current) return;
     setTried(true);
-    if (Object.keys(errors).length) {
-      const first = Object.keys(errors)[0];
-      event.currentTarget
-        .querySelector<HTMLElement>(
-          `[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] textarea`,
-        )
-        ?.focus();
+    const invalidFields = Object.keys(errors);
+    if (invalidFields.length) {
+      const invalidInputs = invalidFields
+        .map((field) => `[data-field="${field}"] :is(input, button, textarea)`)
+        .join(', ');
+      event.currentTarget.querySelector<HTMLElement>(invalidInputs)?.focus();
       return;
     }
     submitting.current = true;
@@ -161,7 +163,7 @@ export function ReviewForm({
             <p id="criteria-scale">1 — минимум, 5 — максимум</p>
           </div>
           <div className={styles.criteriaGrid}>
-            {FORM_METRICS.map(({ key, label }) => (
+            {metrics.map(({ key, label }) => (
               <div key={key} data-field={key}>
                 <RatingInput
                   name={key}
