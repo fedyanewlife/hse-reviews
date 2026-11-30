@@ -28,14 +28,14 @@ workspace "ОтзоВышка" {
         backend -> database "Читает и записывает данные" "SQL" "Связь"
         backend -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь"
 
-        web -> auth "Запрашивает вход в систему" "HTTP" "Связь компонентов"
-        web -> catalog "Запрашивает каталог" "JSON/HTTP" "Связь компонентов"
-        web -> reviews "Запрашивает отзывы и отправляет новые" "JSON/HTTP" "Связь компонентов"
-        auth -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь компонентов"
-        auth -> dataAccess "Сохраняет пользователей и сессии" "" "Связь компонентов"
-        catalog -> dataAccess "Читает каталог" "" "Связь компонентов"
-        reviews -> dataAccess "Читает и сохраняет отзывы" "" "Связь компонентов"
-        dataAccess -> database "Читает и записывает данные" "SQL" "Связь компонентов"
+        web -> auth "Запрашивает вход в систему" "HTTP" "Связь"
+        web -> catalog "Запрашивает каталог" "JSON/HTTP" "Связь"
+        web -> reviews "Запрашивает отзывы и отправляет новые" "JSON/HTTP" "Связь"
+        auth -> hseAuth "Использует для аутентификации пользователей" "OpenID Connect" "Связь"
+        auth -> dataAccess "Сохраняет пользователей и сессии" "" "Связь"
+        catalog -> dataAccess "Читает каталог" "" "Связь"
+        reviews -> dataAccess "Читает и сохраняет отзывы" "" "Связь"
+        dataAccess -> database "Читает и записывает данные" "SQL" "Связь"
     }
 
     views {
@@ -74,7 +74,7 @@ workspace "ОтзоВышка" {
                 color #ED8609
                 stroke #ED8609
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "Преподаватель" {
@@ -83,7 +83,7 @@ workspace "ОтзоВышка" {
                 stroke #297E06
                 color #297E06
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "Администратор" {
@@ -92,7 +92,7 @@ workspace "ОтзоВышка" {
                 color #6A3D9A
                 stroke #6A3D9A
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "ОтзоВышка" {
@@ -101,7 +101,7 @@ workspace "ОтзоВышка" {
                 color #1168BD
                 stroke #1168BD
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "HSE Auth" {
@@ -110,7 +110,7 @@ workspace "ОтзоВышка" {
                 color #BF101D
                 stroke #BF101D
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "Веб-интерфейс" {
@@ -119,7 +119,7 @@ workspace "ОтзоВышка" {
                 color #1168BD
                 stroke #1168BD
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "Бэкенд" {
@@ -128,7 +128,7 @@ workspace "ОтзоВышка" {
                 color #1168BD
                 stroke #1168BD
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "Компонент" {
@@ -137,7 +137,7 @@ workspace "ОтзоВышка" {
                 color #1168BD
                 stroke #1168BD
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             element "База данных" {
@@ -146,19 +146,13 @@ workspace "ОтзоВышка" {
                 color #1168BD
                 stroke #1168BD
                 strokeWidth 8
-                fontSize 28
+                fontSize 30
             }
 
             relationship "Связь" {
                 color #444444
                 style dashed
-            }
-
-            relationship "Связь компонентов" {
-                color #444444
-                style dashed
-                fontSize 26
-                width 240
+                fontSize 24
             }
         }
 
