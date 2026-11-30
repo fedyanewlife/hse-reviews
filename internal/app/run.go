@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -11,6 +10,8 @@ import (
 	"hse-reviews/internal/auth"
 	"hse-reviews/internal/config"
 	"hse-reviews/internal/repository"
+
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
 func Run() error {
@@ -34,24 +35,11 @@ func Run() error {
 		return fmt.Errorf("auth: %w", err)
 	}
 
-	http.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
-	})
-	http.HandleFunc("GET /auth/login", authProvider.Login)
-	http.HandleFunc("GET /auth/callback", authProvider.Callback)
-	http.HandleFunc("POST /auth/logout", authProvider.Logout)
-	http.Handle("GET /me", authProvider.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		userID, ok := auth.UserIDFromContext(r.Context())
-		if !ok {
-			http.Error(w, "authentication required", http.StatusUnauthorized)
-			return
-		}
+	mux := http.NewServeMux()
 
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]int32{"user_id": userID})
-	})))
+	api := humago.New(mux, config.NewHumaConfig())
+	RegisterRoutes(api, db, authProvider)
 
 	log.Println("Starting server on localhost:8080")
-	return http.ListenAndServe("localhost:8080", nil)
+	return http.ListenAndServe("localhost:8080", mux)
 }

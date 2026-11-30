@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"hse-reviews/internal/auth"
 	"hse-reviews/internal/config"
 )
 
@@ -43,6 +44,10 @@ func (p *Postgres) Close() {
 	p.pool.Close()
 }
 
+func (p *Postgres) Pool() *pgxpool.Pool {
+	return p.pool
+}
+
 func (p *Postgres) UpsertUser(ctx context.Context, issuer, subject string) (int32, error) {
 	const query = `
 		INSERT INTO users (issuer, subject)
@@ -69,7 +74,7 @@ func (p *Postgres) CreateSession(ctx context.Context, userID int32, tokenHash [3
 	return nil
 }
 
-func (p *Postgres) FindUserIDBySessionHash(ctx context.Context, tokenHash [32]byte) (int32, bool, error) {
+func (p *Postgres) FindUserIDBySessionHash(ctx context.Context, tokenHash [32]byte) (int32, error) {
 	const query = `
 		SELECT user_id
 		FROM sessions
@@ -79,11 +84,11 @@ func (p *Postgres) FindUserIDBySessionHash(ctx context.Context, tokenHash [32]by
 	var userID int32
 	if err := p.pool.QueryRow(ctx, query, tokenHash[:]).Scan(&userID); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, false, nil
+			return 0, auth.ErrSessionNotFound
 		}
-		return 0, false, fmt.Errorf("find session user: %w", err)
+		return 0, fmt.Errorf("find session user: %w", err)
 	}
-	return userID, true, nil
+	return userID, nil
 }
 
 func (p *Postgres) DeleteSession(ctx context.Context, tokenHash [32]byte) error {
