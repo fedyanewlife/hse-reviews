@@ -319,9 +319,11 @@
   padding: 24px 24px 22px;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-top: 4px solid var(--card-accent, var(--border));
   border-radius: var(--radius-l);
   background: var(--catalog-card);
+}
+.cardWithDirection {
+  border-top: 4px solid var(--card-accent);
 }
 .cardHeading {
   display: flex;
@@ -338,6 +340,7 @@
 .faculty {
   min-width: 0;
   max-width: 75%;
+  margin-inline-start: auto;
   font: 600 13px/1.35 var(--font-body);
   color: var(--logo);
   text-align: right;
@@ -451,7 +454,7 @@
   font-size: 14px;
 }
 .skeleton {
-  --card-accent: var(--border);
+  border-top-width: 4px;
 }
 .skeleton span {
   display: block;

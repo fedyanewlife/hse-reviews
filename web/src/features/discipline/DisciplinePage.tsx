@@ -20,6 +20,7 @@ import { reviewFormHref } from '../review-form/reviewFormModel';
 export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
   const catalog = useCatalog(null);
   const item = catalog.items.find((value) => value.id === disciplineId);
+  const direction = item?.direction ? DIRECTIONS[item.direction] : null;
   const data = useDisciplineReviews(item?.id ?? null);
   const [notice, setNotice] = useState('');
   const [sort, setSort] = useState<ReviewSort>('newest');
@@ -60,10 +61,10 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
     <div
       className={styles.page}
       style={
-        item
+        direction
           ? ({
-              '--discipline-accent': DIRECTIONS[item.direction].color,
-              '--discipline-tint': DIRECTIONS[item.direction].bg,
+              '--discipline-accent': direction.color,
+              '--discipline-tint': direction.bg,
             } as CSSProperties)
           : undefined
       }
@@ -76,7 +77,7 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
         <nav className={styles.breadcrumb} aria-label="Хлебные крошки">
           <a href="/catalog">Майноры</a>
           <span aria-hidden="true">/</span>
-          <span>{item ? DIRECTIONS[item.direction].label : 'Майнор'}</span>
+          <span>{direction?.label ?? 'Майнор'}</span>
         </nav>
         {notice && (
           <p className={styles.notice} role="status">
@@ -106,10 +107,12 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
           <>
             <section className={styles.hero} aria-labelledby="discipline-title">
               <div className={styles.heroCopy}>
-                <div className={styles.heroMark}>
-                  <DirectionMark direction={item.direction} size="s" />
-                  <span>{item.faculty}</span>
-                </div>
+                {(item.direction || item.faculty) && (
+                  <div className={styles.heroMark}>
+                    {item.direction && <DirectionMark direction={item.direction} size="s" />}
+                    {item.faculty && <span>{item.faculty}</span>}
+                  </div>
+                )}
                 <h1
                   id="discipline-title"
                   className={

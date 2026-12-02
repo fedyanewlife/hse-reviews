@@ -250,12 +250,30 @@ test('API adapts the documented minor DTO and passes cookie credentials and canc
   ]);
 });
 
-test('old incomplete backend responses fail explicitly instead of inventing metadata', async () => {
+test('the short Go response renders a plain card linking to its minor without a review preview', async () => {
   const repository = api.createApiCatalogRepository({
-    fetcher: async () =>
-      json({ items: [{ id: 42, name: 'Анализ', hse_url: 'https://www.hse.ru/' }] }),
+    fetcher: async (url) => {
+      assert.equal(url, '/minors');
+      return json({ items: [{ id: 42, name: 'Анализ', hse_url: 'https://www.hse.ru/' }] });
+    },
   });
-  await assert.rejects(repository.listDisciplines(), apiErrors.ApiContractError);
+  const [item] = await repository.listDisciplines();
+  assert.deepEqual(item, {
+    id: '42',
+    title: 'Анализ',
+    direction: null,
+    faculty: '',
+    facultyLabel: undefined,
+    rating: null,
+    reviewCount: 0,
+    reviews: [],
+  });
+
+  const html = renderToStaticMarkup(createElement(CatalogCard, { item }));
+  assert.match(html, /href="\/disciplines\/42">Анализ<\/a>/);
+  assert.match(html, /aria-label="Пока нет оценок"[^>]*>.*<\/svg>—<\/span>/);
+  assert.match(html, /aria-label="0 отзывов о майноре «Анализ»"[^>]*>.*<\/svg>0<\/span>/);
+  assert.doesNotMatch(html, /--card-accent|--dir-color/);
 });
 
 test('API errors do not fall back to demo and a non-JSON 401 is recognized', async () => {

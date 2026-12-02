@@ -5,23 +5,23 @@ import { DIRECTIONS } from '../../components/ui/directions';
 import { Icon } from '../../components/ui/Icon';
 import { cx } from '../../lib/cx';
 import { reviewCount } from './catalogModel';
-import { CATALOG_DIRECTIONS, type Discipline } from './catalogTypes';
+import type { Discipline } from './catalogTypes';
 import styles from './CatalogPage.module.css';
 import { disciplineHref } from '../discipline/disciplineModel';
 
 export function CatalogCard({ item }: { item: Discipline }) {
   return (
     <article
-      className={styles.card}
-      style={{ '--card-accent': DIRECTIONS[item.direction].color } as CSSProperties}
+      className={cx(styles.card, item.direction && styles.cardWithDirection)}
+      style={
+        item.direction
+          ? ({ '--card-accent': DIRECTIONS[item.direction].color } as CSSProperties)
+          : undefined
+      }
     >
       <div className={styles.cardHeading}>
-        <DirectionMark
-          direction={item.direction}
-          size="s"
-          label={CATALOG_DIRECTIONS.find((value) => value.id === item.direction)?.label}
-        />
-        <span className={styles.faculty}>{item.faculty}</span>
+        {item.direction && <DirectionMark direction={item.direction} size="s" />}
+        {item.faculty && <span className={styles.faculty}>{item.faculty}</span>}
       </div>
       <h2 className={cx(styles.cardTitle, item.title.length > 32 && styles.cardTitleLong)}>
         <a href={disciplineHref(item.id)}>{item.title}</a>

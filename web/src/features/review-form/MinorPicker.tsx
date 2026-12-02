@@ -56,8 +56,8 @@ export function MinorPicker({
         {selected ? (
           <span className={styles.selectedMinor}>
             <strong>{selected.title}</strong>
-            <DirectionMark direction={selected.direction} size="s" />
-            <span>{selected.faculty}</span>
+            {selected.direction && <DirectionMark direction={selected.direction} size="s" />}
+            {selected.faculty && <span>{selected.faculty}</span>}
           </span>
         ) : (
           <span>Выбрать майнор</span>
@@ -92,10 +92,12 @@ export function MinorPicker({
                 >
                   <span>
                     <strong>{item.title}</strong>
-                    <small>
-                      <DirectionMark direction={item.direction} size="s" />
-                      {item.faculty}
-                    </small>
+                    {(item.direction || item.faculty) && (
+                      <small>
+                        {item.direction && <DirectionMark direction={item.direction} size="s" />}
+                        {item.faculty}
+                      </small>
+                    )}
                   </span>
                   {item.id === value && <Icon icon={Check} size={18} />}
                 </button>

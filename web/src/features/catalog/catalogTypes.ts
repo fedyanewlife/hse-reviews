@@ -6,7 +6,7 @@ export type CatalogDirection = Direction;
 export type Discipline = {
   id: string;
   title: string;
-  direction: CatalogDirection;
+  direction: CatalogDirection | null;
   faculty: string;
   facultyLabel?: string;
   rating: number | null;

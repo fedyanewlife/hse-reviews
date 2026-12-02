@@ -48,20 +48,21 @@ function excerpt(value: unknown): ReviewExcerpt {
 
 export function decodeDiscipline(value: unknown): Discipline {
   const item = record(value);
-  const direction = CATALOG_DIRECTIONS.find((entry) => entry.id === item.direction)?.id;
-  if (!direction) throw new ApiContractError('Missing or unknown minor.direction');
-  const count = number(item.review_count, 'review_count', 0);
+  const direction = CATALOG_DIRECTIONS.find((entry) => entry.id === item.direction)?.id ?? null;
+  if (item.direction != null && direction === null)
+    throw new ApiContractError('Unknown minor.direction');
+  const count = item.review_count === undefined ? 0 : number(item.review_count, 'review_count', 0);
   if (!Number.isInteger(count)) throw new ApiContractError('review_count must be an integer');
   return {
     id: id(item.id),
     title: text(item.name, 'name'),
     direction,
-    faculty: text(item.faculty, 'faculty'),
+    faculty: item.faculty === undefined ? '' : text(item.faculty, 'faculty'),
     facultyLabel:
       item.faculty_label == null ? undefined : text(item.faculty_label, 'faculty_label'),
-    rating: item.rating === null ? null : number(item.rating, 'rating', 1, 5),
+    rating: item.rating == null ? null : number(item.rating, 'rating', 1, 5),
     reviewCount: count,
-    reviews: item.review_preview === null ? [] : [excerpt(item.review_preview)],
+    reviews: item.review_preview == null ? [] : [excerpt(item.review_preview)],
   };
 }
 
