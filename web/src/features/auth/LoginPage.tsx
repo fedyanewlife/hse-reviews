@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { ChevronDown, ChevronUp, Sun } from 'lucide-react';
 import darkModeIcon from '../../assets/dark-mode.png';
 import hseMarkForDark from '../../assets/hse-dark.png';
@@ -6,23 +6,26 @@ import hseMark from '../../assets/hse.png';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { IconButton } from '../../components/ui/IconButton';
+import { cx } from '../../lib/cx';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { AUTH_LOGIN_URL } from '../../shared/api/routes';
+import { isDemoCatalog } from '../catalog/catalogRepository';
 import { useTheme } from '../theme/useTheme';
-import { LoginShowcase } from './showcase/LoginShowcase';
 import { StaffLoginForm } from './StaffLoginForm';
 import styles from './LoginPage.module.css';
+
+const LoginShowcase = lazy(() => import('./showcase/LoginShowcase'));
 
 export function LoginPage() {
   const { theme, toggleTheme } = useTheme();
   const [staffOpen, setStaffOpen] = useState(false);
   const staffFormId = useId();
-  // Витрина занимает правую половину экрана, на узких экранах её нет.
-  const showShowcase = useMediaQuery('(min-width: 1024px)');
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const showShowcase = isDemoCatalog && isDesktop;
   const isDark = theme === 'dark';
 
   return (
-    <div className={styles.page}>
+    <div className={cx(styles.page, showShowcase && styles.withShowcase)}>
       <div className={styles.content}>
         <header className={styles.header}>
           <span className={styles.wordmark}>ОтзоВышка</span>
@@ -74,7 +77,11 @@ export function LoginPage() {
         </main>
       </div>
 
-      {showShowcase && <LoginShowcase />}
+      {showShowcase && (
+        <Suspense fallback={null}>
+          <LoginShowcase />
+        </Suspense>
+      )}
     </div>
   );
 }

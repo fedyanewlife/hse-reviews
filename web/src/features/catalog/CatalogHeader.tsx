@@ -3,12 +3,21 @@ import { LogOut, Sun } from 'lucide-react';
 import darkModeIcon from '../../assets/dark-mode.png';
 import { IconButton } from '../../components/ui/IconButton';
 import { errorMessage } from '../../shared/api/client';
+import { canAccessModeration } from '../moderation/moderationAccess';
 import { useTheme } from '../theme/useTheme';
 import { catalogRepository, isDemoCatalog } from './catalogRepository';
 import styles from './CatalogPage.module.css';
 import { reviewDraftStorageKey } from '../review-form/reviewFormModel';
 
-export function CatalogHeader({ onError }: { onError: (message: string) => void }) {
+export function CatalogHeader({
+  onError,
+  activePage = 'catalog',
+  pendingCount,
+}: {
+  onError: (message: string) => void;
+  activePage?: 'catalog' | 'moderation';
+  pendingCount?: number;
+}) {
   const { theme, toggleTheme } = useTheme();
   const [loggingOut, setLoggingOut] = useState(false);
   async function logout() {
@@ -34,11 +43,28 @@ export function CatalogHeader({ onError }: { onError: (message: string) => void 
         ОтзоВышка
       </a>
       <nav className={styles.nav} aria-label="Основная навигация">
-        <a href="/catalog" className={styles.navItem} aria-current="page">
+        <a
+          href="/catalog"
+          className={styles.navItem}
+          aria-current={activePage === 'catalog' ? 'page' : undefined}
+        >
           Каталог
         </a>
+        {canAccessModeration && (
+          <a
+            href="/moderation"
+            className={styles.navItem}
+            aria-current={activePage === 'moderation' ? 'page' : undefined}
+          >
+            Модерация
+            {pendingCount !== undefined && pendingCount > 0 && (
+              <span className={styles.navCount}>{pendingCount}</span>
+            )}
+          </a>
+        )}
       </nav>
       <div className={styles.headerActions}>
+        {activePage === 'moderation' && <span className={styles.moderatorRole}>Модератор</span>}
         <IconButton
           icon={theme === 'dark' ? Sun : darkModeIcon}
           variant="secondary"

@@ -281,6 +281,14 @@
   outline: 2px solid var(--border-focus);
   outline-offset: 3px;
 }
+.reviewCard.embeddedReview {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.embeddedReview .reviewRecommendation strong[data-recommends='true'] {
+  color: var(--review-rating-5);
+}
 .reviewBody {
   display: grid;
   align-content: start;

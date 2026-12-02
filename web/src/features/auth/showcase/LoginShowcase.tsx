@@ -40,7 +40,7 @@ const ratingFormat = new Intl.NumberFormat('ru-RU', {
  * Декоративная витрина справа от формы входа: показывает, как выглядит поиск по каталогу.
  * Скрыта от скринридеров.
  */
-export function LoginShowcase() {
+export default function LoginShowcase() {
   const { state, reducedMotion } = useShowcaseCycle(QUERIES, BUBBLE_COUNTS);
 
   const cards = reducedMotion ? SHOWCASE_CARDS.slice(0, 1) : SHOWCASE_CARDS;

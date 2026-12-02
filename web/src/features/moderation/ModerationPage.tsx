@@ -1,0 +1,208 @@
+import { useEffect, useState } from 'react';
+import { Check, Star, X } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { Icon } from '../../components/ui/Icon';
+import { CatalogHeader } from '../catalog/CatalogHeader';
+import shell from '../catalog/CatalogPage.module.css';
+import { DisciplineReviewCard } from '../discipline/DisciplineReviewCard';
+import { completionLabel } from '../discipline/disciplineModel';
+import { createModerationDemo, type ModerationStatus } from './moderationDemo';
+import styles from './ModerationPage.module.css';
+
+const tabs = [
+  { status: 'pending', label: 'На проверке', empty: 'Новых отзывов нет' },
+  { status: 'published', label: 'Опубликованы', empty: 'Опубликованных отзывов нет' },
+  { status: 'rejected', label: 'Отклонены', empty: 'Отклонённых отзывов нет' },
+] as const;
+
+const relativeTime = new Intl.RelativeTimeFormat('ru', { numeric: 'auto' });
+const submittedDate = new Intl.DateTimeFormat('ru', {
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function timeSince(createdAt: string) {
+  const hours = Math.floor((Date.now() - Date.parse(createdAt)) / 3_600_000);
+  if (hours < 1) return 'только что';
+  return hours < 24
+    ? relativeTime.format(-hours, 'hour')
+    : relativeTime.format(-Math.floor(hours / 24), 'day');
+}
+
+type Decision = Exclude<ModerationStatus, 'pending'>;
+type DecisionNotice = {
+  id: string;
+  status: Decision;
+  expiresAt: number;
+  secondsLeft: number;
+};
+
+export default function ModerationPage() {
+  const [reviews, setReviews] = useState(createModerationDemo);
+  const [status, setStatus] = useState<ModerationStatus>('pending');
+  const [selectedId, setSelectedId] = useState<string>();
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState<DecisionNotice | null>(null);
+
+  const visible = reviews.filter((review) => review.status === status);
+  const selected = visible.find((review) => review.id === selectedId) ?? visible[0];
+  const position = selected ? visible.indexOf(selected) : -1;
+  const pendingCount = reviews.filter((review) => review.status === 'pending').length;
+  const currentTab = tabs.find((tab) => tab.status === status);
+
+  useEffect(() => {
+    document.title = 'Модерация — ОтзоВышка';
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => {
+      const secondsLeft = Math.ceil((notice.expiresAt - Date.now()) / 1_000);
+      setNotice((current) => {
+        if (current !== notice) return current;
+        return secondsLeft > 0 ? { ...current, secondsLeft } : null;
+      });
+    }, 1_000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  function decide(decision: Decision) {
+    if (!selected || selected.status !== 'pending') return;
+    setReviews((items) =>
+      items.map((item) => (item.id === selected.id ? { ...item, status: decision } : item)),
+    );
+    setSelectedId((visible[position + 1] ?? visible[position - 1])?.id);
+    setNotice({
+      id: selected.id,
+      status: decision,
+      expiresAt: Date.now() + 5_000,
+      secondsLeft: 5,
+    });
+  }
+
+  function undo() {
+    if (!notice || Date.now() >= notice.expiresAt) return;
+    setReviews((items) =>
+      items.map((item) => (item.id === notice.id ? { ...item, status: 'pending' } : item)),
+    );
+    setStatus('pending');
+    setSelectedId(notice.id);
+    setNotice(null);
+  }
+
+  return (
+    <div className={shell.page}>
+      <a href="#main-content" className={shell.skipLink}>
+        К содержимому
+      </a>
+      <CatalogHeader activePage="moderation" pendingCount={pendingCount} onError={setError} />
+      <main id="main-content" className={`${shell.main} ${styles.main}`}>
+        <h1 className={styles.title}>Модерация</h1>
+        {error && (
+          <p className={shell.notice} role="alert">
+            {error}
+          </p>
+        )}
+        <div className={styles.tabs} role="group" aria-label="Статус отзывов">
+          {tabs.map((tab) => (
+            <Button
+              key={tab.status}
+              variant="secondary"
+              size="s"
+              className={styles.tab}
+              aria-pressed={status === tab.status}
+              onClick={() => setStatus(tab.status)}
+            >
+              {tab.label} · {reviews.filter((review) => review.status === tab.status).length}
+            </Button>
+          ))}
+        </div>
+        {selected ? (
+          <div className={styles.layout}>
+            <ul className={styles.queue} aria-label="Список отзывов">
+              {visible.map((review) => {
+                const excerpt = review.experience || review.advice;
+                return (
+                  <li key={review.id}>
+                    <button
+                      type="button"
+                      className={styles.queueItem}
+                      aria-pressed={review.id === selected.id}
+                      onClick={() => setSelectedId(review.id)}
+                    >
+                      <strong>{review.minorTitle}</strong>
+                      <span className={styles.queueMeta}>
+                        <Icon icon={Star} size={13} className={styles.queueStar} />
+                        <span aria-label={`Рекомендация: ${review.ratings.recommendation} из 5`}>
+                          {review.ratings.recommendation}
+                        </span>
+                        <time dateTime={review.createdAt}>{timeSince(review.createdAt)}</time>
+                      </span>
+                      <span className={styles.excerpt}>
+                        {excerpt || 'Без текста, только оценки'}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <section className={styles.detail} aria-labelledby="moderation-review-title">
+              <header className={styles.detailHeader}>
+                <div className={styles.detailMeta}>
+                  {selected.faculty && <span className={styles.faculty}>{selected.faculty}</span>}
+                  <span className={styles.position}>
+                    {position + 1} из {visible.length}
+                  </span>
+                </div>
+                <h2 id="moderation-review-title">{selected.minorTitle}</h2>
+                <p className={styles.submitted}>
+                  <time dateTime={selected.createdAt}>
+                    Отправлен {submittedDate.format(new Date(selected.createdAt))}
+                  </time>
+                  {' · '}
+                  {completionLabel(selected)}
+                </p>
+              </header>
+              <DisciplineReviewCard key={selected.id} review={selected} embedded />
+              {status === 'pending' && (
+                <div className={styles.actions}>
+                  <Button className={styles.publish} onClick={() => decide('published')}>
+                    <Icon icon={Check} size={17} />
+                    Опубликовать
+                  </Button>
+                  <Button
+                    className={styles.reject}
+                    variant="secondary"
+                    onClick={() => decide('rejected')}
+                  >
+                    <Icon icon={X} size={17} />
+                    Отклонить
+                  </Button>
+                </div>
+              )}
+            </section>
+          </div>
+        ) : (
+          <div className={styles.empty}>
+            <h2>{currentTab?.empty}</h2>
+          </div>
+        )}
+      </main>
+      {notice && (
+        <div className={styles.toast}>
+          <span role="status">
+            {notice.status === 'published' ? 'Отзыв опубликован' : 'Отзыв отклонён'}
+          </span>
+          <button type="button" onClick={undo}>
+            Отменить
+          </button>
+          <span className={styles.seconds} aria-hidden="true">
+            {notice.secondsLeft} с
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
