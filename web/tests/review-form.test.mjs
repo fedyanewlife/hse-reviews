@@ -9,7 +9,6 @@ const items = [
   {
     id: '42',
     title: 'Анализ данных',
-    direction: 'it',
     faculty: 'Факультет компьютерных наук',
     facultyLabel: 'ФКН',
     rating: null,
@@ -19,7 +18,6 @@ const items = [
   {
     id: '77',
     title: 'Менеджмент',
-    direction: 'biz',
     faculty: 'Высшая школа бизнеса',
     facultyLabel: 'ВШБ',
     rating: null,
@@ -156,7 +154,7 @@ test('form uses native keyboard radios, labelled optional text fields and an exp
     createElement(Form, {
       items,
       selectedId: '42',
-      demo: true,
+      demo: false,
       onSave: async () => {},
     }),
   );
@@ -173,9 +171,15 @@ test('form uses native keyboard radios, labelled optional text fields and an exp
   );
   const checkbox = html.match(/<input[^>]*name="consent"[^>]*>/)?.[0] ?? '';
   assert.match(checkbox, /type="checkbox"/);
+  assert.match(checkbox, /\brequired\b/);
   assert.doesNotMatch(checkbox, /checked/);
-  assert.match(html, /Предпросмотр отзыва/);
+  assert.doesNotMatch(
+    html,
+    /Предпросмотр отзыва|Проверь отмеченные поля|Осталось заполнить|Аккаунт нужен для проверки лимита/,
+  );
   assert.match(html, /Отправить отзыв/);
+  assert.match(html, /В каком учебном году вы его закончили\?/);
+  assert.match(html, /Что бы вы хотели знать перед выбором, но не знали\?/);
   assert.match(html, /name="experience"/);
   assert.match(html, /name="advice"/);
   assert.doesNotMatch(

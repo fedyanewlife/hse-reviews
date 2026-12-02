@@ -1,11 +1,5 @@
 import { ApiContractError, createJsonClient, type ApiOptions } from '../../shared/api/client';
-import {
-  CATALOG_DIRECTIONS,
-  type Discipline,
-  type ReviewExcerpt,
-  type ReviewInput,
-  type ReviewStatus,
-} from './catalogTypes';
+import type { Discipline, ReviewExcerpt, ReviewInput, ReviewStatus } from './catalogTypes';
 import type { CatalogRepository } from './catalogRepository';
 import type { PublishedReview, CompletionStatus } from '../discipline/disciplineTypes';
 
@@ -48,15 +42,13 @@ function excerpt(value: unknown): ReviewExcerpt {
 
 export function decodeDiscipline(value: unknown): Discipline {
   const item = record(value);
-  const direction = CATALOG_DIRECTIONS.find((entry) => entry.id === item.direction)?.id ?? null;
-  if (item.direction != null && direction === null)
-    throw new ApiContractError('Unknown minor.direction');
-  const count = item.review_count === undefined ? 0 : number(item.review_count, 'review_count', 0);
-  if (!Number.isInteger(count)) throw new ApiContractError('review_count must be an integer');
+  const count =
+    item.review_count === undefined ? null : number(item.review_count, 'review_count', 0);
+  if (count !== null && !Number.isInteger(count))
+    throw new ApiContractError('review_count must be an integer');
   return {
     id: id(item.id),
     title: text(item.name, 'name'),
-    direction,
     faculty: item.faculty === undefined ? '' : text(item.faculty, 'faculty'),
     facultyLabel:
       item.faculty_label == null ? undefined : text(item.faculty_label, 'faculty_label'),

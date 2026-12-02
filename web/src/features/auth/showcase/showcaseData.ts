@@ -1,5 +1,3 @@
-import type { Direction } from '../../../components/ui/directions';
-
 /** Демонстрационные данные для анимации на странице входа. Не связаны с реальным каталогом. */
 
 /**
@@ -18,7 +16,7 @@ export type BubbleSpot = {
 
 export type ShowcaseCard = {
   query: string;
-  direction: Direction;
+  background: string;
   title: string;
   /** Факультет, школа или институт, который ведёт майнор. */
   faculty: string;
@@ -31,7 +29,7 @@ export type ShowcaseCard = {
 export const SHOWCASE_CARDS: readonly ShowcaseCard[] = [
   {
     query: 'анализ',
-    direction: 'it',
+    background: 'light-dark(#e0f4fc, #10293a)',
     title: 'Интеллектуальный анализ данных',
     faculty: 'Факультет компьютерных наук',
     rating: 4.6,
@@ -49,7 +47,7 @@ export const SHOWCASE_CARDS: readonly ShowcaseCard[] = [
   },
   {
     query: 'менеджмент',
-    direction: 'biz',
+    background: 'light-dark(#ffebdd, #3a2316)',
     title: 'Менеджмент',
     faculty: 'Высшая школа бизнеса',
     rating: 4.3,
@@ -67,7 +65,7 @@ export const SHOWCASE_CARDS: readonly ShowcaseCard[] = [
   },
   {
     query: 'право',
-    direction: 'soc',
+    background: 'light-dark(#efebfd, #241e44)',
     title: 'Право для всех',
     faculty: 'Факультет права',
     rating: 4.5,
@@ -84,7 +82,7 @@ export const SHOWCASE_CARDS: readonly ShowcaseCard[] = [
   },
   {
     query: 'литература',
-    direction: 'cult',
+    background: 'light-dark(#fbe3ec, #3b1827)',
     title: 'Литература сегодня: что читать и как писать',
     faculty: 'Факультет гуманитарных наук',
     rating: 4.7,
@@ -102,7 +100,7 @@ export const SHOWCASE_CARDS: readonly ShowcaseCard[] = [
   },
   {
     query: 'преподавание',
-    direction: 'edu',
+    background: 'light-dark(#fbf0d4, #33270f)',
     title: 'Мастерство преподавания в цифровую эпоху',
     faculty: 'Институт образования',
     rating: 4.4,

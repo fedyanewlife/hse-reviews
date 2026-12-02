@@ -21,22 +21,6 @@
   --night-50: #f2f2f5;
   --night-100: #d6d7de;
 
-  /* directions — membership only, never status */
-  --dir-it: #076c93;
-  --dir-it-bg: #e0f4fc;
-  --dir-econ: #e8590c;
-  --dir-econ-bg: #ffebdd;
-  --dir-hum: #c2255c;
-  --dir-hum-bg: #fbe3ec;
-  --dir-sci: #2b8a3e;
-  --dir-sci-bg: #e3f3e6;
-  --dir-other: #868e96;
-  --dir-other-bg: #f1f3f5;
-  --dir-soc: #6741d9;
-  --dir-soc-bg: #efebfd;
-  --dir-edu: #a16b00;
-  --dir-edu-bg: #fbf0d4;
-
   /* semantic */
   --bg: var(--white);
   --surface: var(--white);
@@ -79,20 +63,6 @@
 /* Dark theme: data-theme="dark" on <html> (or any container). */
 [data-theme='dark'] {
   color-scheme: dark;
-  --dir-it: #3db4e8;
-  --dir-it-bg: #10293a;
-  --dir-econ: #ff8f57;
-  --dir-econ-bg: #3a2316;
-  --dir-hum: #f2689a;
-  --dir-hum-bg: #3b1827;
-  --dir-sci: #5bc870;
-  --dir-sci-bg: #16301d;
-  --dir-other: #adb5bd;
-  --dir-other-bg: #26282d;
-  --dir-soc: #a491ff;
-  --dir-soc-bg: #241e44;
-  --dir-edu: #f2b53c;
-  --dir-edu-bg: #33270f;
 
   --bg: var(--night-950);
   --surface: var(--night-950);
@@ -128,13 +98,4 @@
   --review-rating-5: #5cb86c;
   --review-rating-endpoint-fg: var(--ink-900);
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-/* Aliases: «Бизнес» и «Культура» используют цвета существующих направлений. */
-:root,
-[data-theme] {
-  --dir-biz: var(--dir-econ);
-  --dir-biz-bg: var(--dir-econ-bg);
-  --dir-cult: var(--dir-hum);
-  --dir-cult-bg: var(--dir-hum-bg);
 }

@@ -25,8 +25,9 @@ const itTips = [
 ];
 
 export function demoPublishedReviews(item: Discipline): PublishedReview[] {
-  if (item.reviewCount === 0) return [];
-  const count = Math.max(1, Math.round(item.reviewCount / 10));
+  const reviewCount = item.reviewCount ?? 0;
+  if (reviewCount === 0) return [];
+  const count = Math.max(1, Math.round(reviewCount / 10));
   const target = Math.round((item.rating ?? 4) * count);
   const base = Math.floor(target / count);
   const recommendations = Array.from(
@@ -45,7 +46,7 @@ export function demoPublishedReviews(item: Discipline): PublishedReview[] {
     completionStatus: index % 3 === 0 ? 'completed' : index % 3 === 1 ? 'earlier' : 'studying',
     completionYear: index % 3 === 0 ? 2026 : null,
     ratings: {
-      difficulty: Math.max(1, Math.min(5, (item.direction === 'it' ? 4 : 3) + (index % 3) - 1)),
+      difficulty: 2 + (index % 3),
       workload: Math.max(1, Math.min(5, 4 + (index % 3) - 1)),
       interest: index % 4 === 0 ? 4 : 5,
       usefulness: index % 3 === 0 ? 4 : 5,

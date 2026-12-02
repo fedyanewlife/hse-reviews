@@ -61,10 +61,6 @@
   background: var(--surface);
   box-shadow: var(--shadow-float);
 }
-.sortPopup[aria-hidden='true'] {
-  visibility: hidden;
-  pointer-events: none;
-}
 .sortOption {
   display: flex;
   align-items: center;
@@ -84,11 +80,6 @@
 .sortOption[aria-selected='true'] {
   background: var(--surface-subtle);
   font-weight: var(--weight-semibold);
-}
-.sortOptionLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 .sortOption:hover {
   background: var(--surface-muted);

@@ -8,12 +8,11 @@ let server;
 let model;
 let items;
 let CatalogCard;
-let CatalogFilterBar;
+let CatalogSortMenu;
 let api;
 let apiErrors;
 let makeDemoRepository;
 let resolveCatalogMode;
-let heroCycle;
 let filters;
 
 before(async () => {
@@ -27,7 +26,7 @@ before(async () => {
     '/src/features/catalog/catalogDemo.ts',
   ));
   ({ CatalogCard } = await server.ssrLoadModule('/src/features/catalog/CatalogCard.tsx'));
-  ({ CatalogFilterBar } = await server.ssrLoadModule('/src/features/catalog/CatalogFilterBar.tsx'));
+  ({ CatalogSortMenu } = await server.ssrLoadModule('/src/features/catalog/CatalogSortMenu.tsx'));
   api = await server.ssrLoadModule('/src/features/catalog/catalogApi.ts');
   apiErrors = await server.ssrLoadModule('/src/shared/api/client.ts');
   ({ createDemoCatalogRepository: makeDemoRepository } = await server.ssrLoadModule(
@@ -36,55 +35,10 @@ before(async () => {
   ({ resolveCatalogMode } = await server.ssrLoadModule(
     '/src/features/catalog/catalogRepository.ts',
   ));
-  heroCycle = await server.ssrLoadModule('/src/features/catalog/heroReviewCycle.ts');
 });
 
 after(async () => {
   await server?.close();
-});
-
-test('hero reviews use a 5.5 second cycle, stagger by half a cycle, and never repeat together', () => {
-  let cycle = heroCycle.initialHeroReviewCycle(5);
-  let now = 0;
-  const departures = [[], []];
-  for (let step = 0; step < 90; step++) {
-    const delay = Math.min(...cycle.slots.map((slot) => slot.remaining));
-    now += delay;
-    const previous = cycle;
-    cycle = heroCycle.advanceHeroReviewCycle(
-      {
-        ...cycle,
-        slots: cycle.slots.map((slot) => ({ ...slot, remaining: slot.remaining - delay })),
-      },
-      5,
-    );
-    cycle.slots.forEach((slot, index) => {
-      if (slot.phase === 'leaving' && previous.slots[index].phase === 'still') {
-        departures[index].push(now);
-        assert.equal(slot.remaining, 200);
-      }
-      if (slot.phase === 'entering') {
-        assert.equal(slot.remaining, 320);
-        assert.notEqual(slot.index, previous.slots[index].index);
-      }
-    });
-    assert.notEqual(cycle.slots[0].index, cycle.slots[1].index);
-  }
-  assert.equal(departures[0][0], 5500);
-  assert.equal(departures[1][0] - departures[0][0], 2750);
-  departures.forEach((times) =>
-    times.slice(1).forEach((time, i) => {
-      assert.equal(time - times[i], 5500);
-    }),
-  );
-});
-
-test('short hero review lists stay stable without entering a replacement loop', () => {
-  for (const count of [0, 1, 2]) {
-    const cycle = heroCycle.initialHeroReviewCycle(count);
-    assert.equal(cycle.slots.length, count);
-    assert.deepEqual(heroCycle.advanceHeroReviewCycle(cycle, count), cycle);
-  }
 });
 
 test('default catalog order is alphabetical and pagination has distinct cards', () => {
@@ -108,7 +62,7 @@ test('default catalog order is alphabetical and pagination has distinct cards', 
 test('the catalog sort button shows the same label for every sort order', () => {
   for (const sort of ['title', 'reviews', 'rating']) {
     const markup = renderToStaticMarkup(
-      createElement(CatalogFilterBar, { filters: { ...filters, sort }, onChange() {} }),
+      createElement(CatalogSortMenu, { value: sort, onChange() {} }),
     );
     const trigger = markup.match(
       /<button\b[^>]*aria-label="Сортировка"[^>]*>[\s\S]*?<\/button>/,
@@ -118,7 +72,7 @@ test('the catalog sort button shows the same label for every sort order', () => 
   }
 });
 
-test('search supports Russian case, multiple words, faculty abbreviations and direction names', () => {
+test('search supports Russian case, multiple words and faculty names or abbreviations', () => {
   assert.deepEqual(
     model
       .selectDisciplines(items, { ...filters, query: '  АНАЛИЗ  данных ' })
@@ -127,24 +81,8 @@ test('search supports Russian case, multiple words, faculty abbreviations and di
   );
   assert.equal(model.selectDisciplines(items, { ...filters, query: 'ФКН' }).length, 2);
   assert.deepEqual(
-    model.selectDisciplines(items, { ...filters, query: 'общество' }).map((item) => item.id),
-    ['digital-law', 'psychology', 'law'],
-  );
-});
-
-test('direction and search are applied together', () => {
-  const result = model.selectDisciplines(items, {
-    ...filters,
-    direction: 'it',
-    query: 'данных',
-  });
-  assert.deepEqual(
-    result.map((item) => item.id),
-    ['data-analysis'],
-  );
-  assert.deepEqual(
-    model.selectDisciplines(items, { ...filters, direction: 'soc', query: 'данных' }),
-    [],
+    model.selectDisciplines(items, { ...filters, query: 'факультет права' }).map((item) => item.id),
+    ['digital-law', 'law'],
   );
 });
 
@@ -200,7 +138,6 @@ test('cards link to the discipline and show the full faculty name and review cou
 const minorDto = {
   id: 42,
   name: 'Анализ данных',
-  direction: 'it',
   faculty: 'Факультет компьютерных наук',
   faculty_label: 'ФКН',
   rating: 4.6,
@@ -233,14 +170,13 @@ test('API adapts the documented minor DTO and passes cookie credentials and canc
       assert.equal(init.credentials, 'include');
       assert.equal(init.signal, controller.signal);
       assert.equal(init.cache, 'no-store');
-      return json({ items: [minorDto] });
+      return json({ items: [{ ...minorDto, direction: 'legacy-direction' }] });
     },
   });
   assert.deepEqual(await repository.listDisciplines(controller.signal), [
     {
       id: '42',
       title: 'Анализ данных',
-      direction: 'it',
       faculty: minorDto.faculty,
       facultyLabel: 'ФКН',
       rating: 4.6,
@@ -261,11 +197,10 @@ test('the short Go response renders a plain card linking to its minor without a 
   assert.deepEqual(item, {
     id: '42',
     title: 'Анализ',
-    direction: null,
     faculty: '',
     facultyLabel: undefined,
     rating: null,
-    reviewCount: 0,
+    reviewCount: null,
     reviews: [],
   });
 
@@ -273,7 +208,44 @@ test('the short Go response renders a plain card linking to its minor without a 
   assert.match(html, /href="\/disciplines\/42">Анализ<\/a>/);
   assert.match(html, /aria-label="Пока нет оценок"[^>]*>.*<\/svg>—<\/span>/);
   assert.match(html, /aria-label="0 отзывов о майноре «Анализ»"[^>]*>.*<\/svg>0<\/span>/);
-  assert.doesNotMatch(html, /--card-accent|--dir-color/);
+});
+
+test('the catalog total uses available counts and fetches published reviews for missing counts', async () => {
+  const { signal } = new AbortController();
+  const requests = [];
+  const review = {
+    id: 100,
+    difficulty_rating: 3,
+    workload_rating: 4,
+    interest_rating: 5,
+    usefulness_rating: 4,
+    recommendation_rating: 5,
+  };
+  const repository = api.createApiCatalogRepository({
+    fetcher: async (url, init) => {
+      requests.push(url);
+      assert.equal(init.signal, signal);
+      if (url === '/minors') {
+        return json({
+          items: [
+            { id: 41, name: 'Теория', review_count: 3 },
+            { id: 42, name: 'Анализ' },
+            { id: 43, name: 'Практика', review_count: 0 },
+            { id: 44, name: 'История' },
+          ],
+        });
+      }
+      if (url === '/minors/42/reviews') return json({ items: [review, { ...review, id: 101 }] });
+      assert.equal(url, '/minors/44/reviews');
+      return json({ items: [] });
+    },
+  });
+  const catalog = await repository.listDisciplines(signal);
+  assert.equal(
+    await model.countCatalogReviews(catalog, repository.getDisciplineReviews, signal),
+    5,
+  );
+  assert.deepEqual(requests, ['/minors', '/minors/42/reviews', '/minors/44/reviews']);
 });
 
 test('API errors do not fall back to demo and a non-JSON 401 is recognized', async () => {

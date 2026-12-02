@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, Pencil, Star } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { DirectionMark } from '../../components/ui/DirectionMark';
-import { DIRECTIONS } from '../../components/ui/directions';
 import { Icon } from '../../components/ui/Icon';
 import { SelectMenu } from '../../components/ui/SelectMenu';
 import { errorMessage } from '../../shared/api/client';
@@ -20,7 +18,6 @@ import { reviewFormHref } from '../review-form/reviewFormModel';
 export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
   const catalog = useCatalog(null);
   const item = catalog.items.find((value) => value.id === disciplineId);
-  const direction = item?.direction ? DIRECTIONS[item.direction] : null;
   const data = useDisciplineReviews(item?.id ?? null);
   const [notice, setNotice] = useState('');
   const [sort, setSort] = useState<ReviewSort>('newest');
@@ -58,26 +55,14 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
   ];
 
   return (
-    <div
-      className={styles.page}
-      style={
-        direction
-          ? ({
-              '--discipline-accent': direction.color,
-              '--discipline-tint': direction.bg,
-            } as CSSProperties)
-          : undefined
-      }
-    >
+    <div className={styles.page}>
       <a href="#main-content" className={styles.skipLink}>
         К содержимому
       </a>
       <CatalogHeader onError={setNotice} />
       <main className={styles.main} id="main-content">
         <nav className={styles.breadcrumb} aria-label="Хлебные крошки">
-          <a href="/catalog">Майноры</a>
-          <span aria-hidden="true">/</span>
-          <span>{direction?.label ?? 'Майнор'}</span>
+          <a href="/catalog">Каталог</a>
         </nav>
         {notice && (
           <p className={styles.notice} role="status">
@@ -107,12 +92,7 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
           <>
             <section className={styles.hero} aria-labelledby="discipline-title">
               <div className={styles.heroCopy}>
-                {(item.direction || item.faculty) && (
-                  <div className={styles.heroMark}>
-                    {item.direction && <DirectionMark direction={item.direction} size="s" />}
-                    {item.faculty && <span>{item.faculty}</span>}
-                  </div>
-                )}
+                {item.faculty && <p className={styles.heroFaculty}>{item.faculty}</p>}
                 <h1
                   id="discipline-title"
                   className={
@@ -159,7 +139,9 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
                   <span className={styles.reviewTotal}>
                     {data.status === 'loading'
                       ? 'Загружаем отзывы…'
-                      : reviewCount(data.status === 'ready' ? summary.count : item.reviewCount)}
+                      : reviewCount(
+                          data.status === 'ready' ? summary.count : (item.reviewCount ?? 0),
+                        )}
                   </span>
                 </div>
                 {summary.count > 0 && (

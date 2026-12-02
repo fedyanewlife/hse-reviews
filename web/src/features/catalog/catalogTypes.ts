@@ -1,28 +1,18 @@
-import { DIRECTIONS, type Direction } from '../../components/ui/directions';
 import type { CompletionStatus } from '../discipline/disciplineTypes';
-
-export type CatalogDirection = Direction;
 
 export type Discipline = {
   id: string;
   title: string;
-  direction: CatalogDirection | null;
   faculty: string;
   facultyLabel?: string;
   rating: number | null;
-  reviewCount: number;
+  reviewCount: number | null;
   reviews: readonly { rating: number; text: string }[];
 };
-
-export const CATALOG_DIRECTIONS = (Object.keys(DIRECTIONS) as CatalogDirection[]).map((id) => ({
-  id,
-  label: DIRECTIONS[id].label,
-}));
 
 export type CatalogSort = 'reviews' | 'rating' | 'title';
 export type CatalogFilters = {
   query: string;
-  direction: CatalogDirection | 'all';
   sort: CatalogSort;
 };
 

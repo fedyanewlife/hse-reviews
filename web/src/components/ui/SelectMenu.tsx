@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
 } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cx } from '../../lib/cx';
@@ -18,19 +17,15 @@ export function SelectMenu<T extends string>({
   label = 'Сортировка',
   caption = 'Сначала:',
   className,
-  triggerIcon,
   triggerLabel,
-  keepMounted = false,
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: readonly { value: T; label: string; triggerLabel?: string; icon?: ReactNode }[];
+  options: readonly { value: T; label: string }[];
   label?: string;
   caption?: string;
   className?: string;
-  triggerIcon?: ReactNode;
   triggerLabel?: string;
-  keepMounted?: boolean;
 }) {
   const selectedOption = options.find((option) => option.value === value) ?? options[0];
   const selectedIndex = options.findIndex((option) => option.value === selectedOption?.value);
@@ -96,21 +91,11 @@ export function SelectMenu<T extends string>({
         }}
       >
         {caption && <span className={styles.sortCaption}>{caption}</span>}
-        {triggerIcon ?? selectedOption.icon}
-        <span className={styles.sortValue}>
-          {triggerLabel ?? selectedOption.triggerLabel ?? selectedOption.label}
-        </span>
+        <span className={styles.sortValue}>{triggerLabel ?? selectedOption.label}</span>
         <Icon icon={ChevronDown} size={16} className={styles.sortChevron} />
       </button>
-      {(open || keepMounted) && (
-        <div
-          className={styles.sortPopup}
-          role="listbox"
-          aria-label={label}
-          aria-hidden={open ? undefined : true}
-          inert={!open}
-          id={popupId}
-        >
+      {open && (
+        <div className={styles.sortPopup} role="listbox" aria-label={label} id={popupId}>
           {options.map((option, index) => (
             <button
               key={option.value}
@@ -129,10 +114,7 @@ export function SelectMenu<T extends string>({
                 trigger.current?.focus();
               }}
             >
-              <span className={styles.sortOptionLabel}>
-                {option.icon}
-                {option.label}
-              </span>
+              <span>{option.label}</span>
               {value === option.value && <Icon icon={Check} size={16} />}
             </button>
           ))}

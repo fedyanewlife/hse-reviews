@@ -5,7 +5,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'data-analysis',
     title: 'Интеллектуальный анализ данных',
-    direction: 'it',
     faculty: 'Факультет компьютерных наук',
     facultyLabel: 'ФКН',
     rating: 4.6,
@@ -18,7 +17,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'management',
     title: 'Менеджмент',
-    direction: 'biz',
     faculty: 'Высшая школа бизнеса',
     facultyLabel: 'ВШБ',
     rating: 4.3,
@@ -31,7 +29,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'psychology',
     title: 'Психология',
-    direction: 'soc',
     faculty: 'Факультет социальных наук',
     facultyLabel: 'ФСН',
     rating: 4.7,
@@ -44,7 +41,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'law',
     title: 'Юриспруденция',
-    direction: 'soc',
     faculty: 'Факультет права',
     facultyLabel: 'ФП',
     rating: 4.4,
@@ -57,7 +53,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'ux-design',
     title: 'UX-дизайн',
-    direction: 'cult',
     faculty: 'Школа дизайна',
     facultyLabel: 'ШД',
     rating: 4.8,
@@ -70,7 +65,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'modern-art',
     title: 'Современное искусство',
-    direction: 'cult',
     faculty: 'Факультет гуманитарных наук',
     facultyLabel: 'ФГН',
     rating: 4.5,
@@ -83,7 +77,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'business-informatics',
     title: 'Бизнес-информатика',
-    direction: 'biz',
     faculty: 'Высшая школа бизнеса',
     facultyLabel: 'ВШБ',
     rating: 4.2,
@@ -93,7 +86,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'literature',
     title: 'Литература сегодня: что читать и как писать',
-    direction: 'cult',
     faculty: 'Факультет гуманитарных наук',
     facultyLabel: 'ФГН',
     rating: 4.7,
@@ -103,7 +95,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'statistics',
     title: 'Прикладной статистический анализ',
-    direction: 'it',
     faculty: 'Факультет компьютерных наук',
     facultyLabel: 'ФКН',
     rating: 4.4,
@@ -113,7 +104,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'philosophy',
     title: 'Философия',
-    direction: 'cult',
     faculty: 'Факультет гуманитарных наук',
     facultyLabel: 'ФГН',
     rating: 4.1,
@@ -123,7 +113,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'digital-law',
     title: 'Введение в цифровое право',
-    direction: 'soc',
     faculty: 'Факультет права',
     facultyLabel: 'ФП',
     rating: 4.6,
@@ -133,7 +122,6 @@ export const DEMO_DISCIPLINES: readonly Discipline[] = [
   {
     id: 'education',
     title: 'Мастерство преподавания в цифровую эпоху',
-    direction: 'edu',
     faculty: 'Институт образования',
     facultyLabel: 'ИО',
     rating: 4.4,

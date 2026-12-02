@@ -8,8 +8,7 @@ import { errorMessage, isUnauthorized } from '../../shared/api/client';
 import { isDemoCatalog } from './catalogRepository';
 import { CatalogHeader } from './CatalogHeader';
 import { CatalogCard, CatalogSkeleton } from './CatalogCard';
-import { CatalogFilterBar } from './CatalogFilterBar';
-import { HeroReviews } from './HeroReviews';
+import { CatalogSortMenu } from './CatalogSortMenu';
 import { reviewFormHref } from '../review-form/reviewFormModel';
 import {
   DEFAULT_CATALOG_FILTERS,
@@ -20,11 +19,13 @@ import {
 } from './catalogModel';
 import type { CatalogFilters } from './catalogTypes';
 import { useCatalog } from './useCatalog';
+import { useCatalogReviewTotal } from './useCatalogReviewTotal';
 import styles from './CatalogPage.module.css';
 
 export function CatalogPage() {
   const preview = isDemoCatalog ? new URLSearchParams(window.location.search).get('state') : null;
   const { items, status, error: catalogError, retry } = useCatalog(preview);
+  const totalReviews = useCatalogReviewTotal(status === 'ready' ? items : null);
   useEffect(() => {
     document.title = 'Майноры — ОтзоВышка';
   }, []);
@@ -34,8 +35,6 @@ export function CatalogPage() {
   }));
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [notice, setNotice] = useState('');
-  const [heroHovered, setHeroHovered] = useState(false);
-  const [heroFocused, setHeroFocused] = useState(false);
   const searchId = 'catalog-search';
   const loadMoreFocus = useRef<HTMLLIElement>(null);
   const shouldFocusMore = useRef(false);
@@ -66,23 +65,9 @@ export function CatalogPage() {
 
   const filtered = selectDisciplines(items, filters);
   const visible = filtered.slice(0, visibleCount);
-  const heroReviews = items.flatMap((item) =>
-    item.reviews
-      .map((review, index) => ({
-        ...review,
-        id: `${item.id}:${index}`,
-        discipline: item.title,
-      }))
-      .filter((review) => review.text.trim()),
-  );
-  const totalReviews = items.reduce((total, item) => total + item.reviewCount, 0);
 
   function updateFilters(update: Partial<CatalogFilters>) {
     setFilters((current) => ({ ...current, ...update }));
-    setVisibleCount(PAGE_SIZE);
-  }
-  function resetFilters() {
-    setFilters({ ...DEFAULT_CATALOG_FILTERS });
     setVisibleCount(PAGE_SIZE);
   }
 
@@ -99,45 +84,36 @@ export function CatalogPage() {
             {notice}
           </p>
         )}
-        <section
-          className={cx(styles.hero, styles.heroCatalog)}
-          aria-labelledby="catalog-title"
-          onMouseEnter={() => setHeroHovered(true)}
-          onMouseLeave={() => setHeroHovered(false)}
-          onFocusCapture={() => setHeroFocused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setHeroFocused(false);
-          }}
-        >
+        <section className={cx(styles.hero, styles.heroCatalog)} aria-labelledby="catalog-title">
           <div className={styles.heroCopy}>
             <p className={styles.eyebrow}>
               {status === 'ready' ? (
                 <>
-                  {minorCount(isDemoCatalog ? 30 : items.length)} <span aria-hidden="true">·</span>{' '}
-                  {reviewCount(isDemoCatalog ? 200 : totalReviews)}
+                  {minorCount(items.length)}
+                  {totalReviews !== null && (
+                    <>
+                      {' '}
+                      <span aria-hidden="true">·</span> {reviewCount(totalReviews)}
+                    </>
+                  )}
                 </>
               ) : (
                 'Майноры Вышки'
               )}
             </p>
             <h1 id="catalog-title">
-              Прошёл майнор?
+              Прошли майнор?
               <br />
-              Расскажи, как было
+              Расскажите, как было
             </h1>
             <Button className={styles.heroReviewButton} href={reviewFormHref()} size="l">
               <Icon icon={Pencil} size={18} />
               Оставить отзыв
             </Button>
           </div>
-          <HeroReviews
-            key={heroReviews.map((review) => review.id).join('|')}
-            reviews={heroReviews}
-            paused={heroHovered || heroFocused}
-          />
         </section>
 
-        <div className={styles.filterRow}>
+        <div className={styles.catalogControls}>
           <SearchField
             id={searchId}
             className={styles.search}
@@ -146,7 +122,7 @@ export function CatalogPage() {
             onChange={(query) => updateFilters({ query })}
             placeholder="Найти майнор"
           />
-          <CatalogFilterBar filters={filters} onChange={updateFilters} />
+          <CatalogSortMenu value={filters.sort} onChange={(sort) => updateFilters({ sort })} />
         </div>
         {status === 'ready' && (
           <p className={styles.resultCount} role="status">
@@ -198,12 +174,9 @@ export function CatalogPage() {
             <div className={styles.empty}>
               <Icon icon={Search} size={24} className={styles.emptyIcon} />
               <h2>Пока ничего не нашлось</h2>
-              <p>
-                Попробуйте другое название или уберите часть фильтров. Иногда достаточно одного
-                слова.
-              </p>
-              <Button variant="secondary" onClick={resetFilters}>
-                Сбросить поиск и фильтры
+              <p>Попробуйте поискать по названию майнора или факультету.</p>
+              <Button variant="secondary" onClick={() => updateFilters({ query: '' })}>
+                Сбросить поиск
               </Button>
             </div>
           )}

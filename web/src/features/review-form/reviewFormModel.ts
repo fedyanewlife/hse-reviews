@@ -98,18 +98,19 @@ export function validateReviewDraft(
 ): ReviewFormErrors {
   const errors: ReviewFormErrors = {};
   if (!items.some((item) => item.id === draft.disciplineId))
-    errors.disciplineId = 'Выбери майнор, о котором хочешь рассказать.';
+    errors.disciplineId = 'Выберите майнор, о котором хотите рассказать.';
   if (!completions.some((option) => option.value === draft.completion))
-    errors.completion = 'Укажи, когда проходил майнор.';
+    errors.completion = 'Выберите учебный год или статус прохождения.';
   REVIEW_CRITERIA.forEach(({ key }) => {
     const rating = draft.ratings[key];
     if (!rating || !Number.isInteger(rating) || rating < 1 || rating > 5)
-      errors[key] = 'Выбери оценку от 1 до 5.';
+      errors[key] = 'Выберите оценку от 1 до 5.';
   });
   if (draft.experience.length > TEXT_LIMIT)
-    errors.experience = `Сократи текст до ${TEXT_LIMIT} символов.`;
-  if (draft.advice.length > TEXT_LIMIT) errors.advice = `Сократи текст до ${TEXT_LIMIT} символов.`;
-  if (!draft.consent) errors.consent = 'Подтверди согласие на анонимную публикацию отзыва.';
+    errors.experience = `Сократите текст до ${TEXT_LIMIT} символов.`;
+  if (draft.advice.length > TEXT_LIMIT)
+    errors.advice = `Сократите текст до ${TEXT_LIMIT} символов.`;
+  if (!draft.consent) errors.consent = 'Подтвердите согласие на анонимную публикацию отзыва.';
   return errors;
 }
 

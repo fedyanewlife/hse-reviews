@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
 import { CatalogDialog } from '../catalog/CatalogDialog';
-import { DirectionMark } from '../../components/ui/DirectionMark';
 import { Icon } from '../../components/ui/Icon';
 import { SearchField } from '../../components/ui/SearchField';
 import { selectDisciplines } from '../catalog/catalogModel';
@@ -35,7 +34,6 @@ export function MinorPicker({
   const selected = items.find((item) => item.id === value);
   const filtered = selectDisciplines(items, {
     query,
-    direction: 'all',
     sort: 'title',
   });
   return (
@@ -56,7 +54,6 @@ export function MinorPicker({
         {selected ? (
           <span className={styles.selectedMinor}>
             <strong>{selected.title}</strong>
-            {selected.direction && <DirectionMark direction={selected.direction} size="s" />}
             {selected.faculty && <span>{selected.faculty}</span>}
           </span>
         ) : (
@@ -70,12 +67,12 @@ export function MinorPicker({
         </p>
       )}
       {open && (
-        <CatalogDialog open title="Выбери свой майнор" onClose={() => setOpen(false)}>
+        <CatalogDialog open title="Выберите свой майнор" onClose={() => setOpen(false)}>
           <div className={styles.pickerSearch}>
             <SearchField
               value={query}
               onChange={setQuery}
-              placeholder="Название, направление или факультет"
+              placeholder="Название майнора или факультет"
               autoFocus
             />
           </div>
@@ -92,12 +89,7 @@ export function MinorPicker({
                 >
                   <span>
                     <strong>{item.title}</strong>
-                    {(item.direction || item.faculty) && (
-                      <small>
-                        {item.direction && <DirectionMark direction={item.direction} size="s" />}
-                        {item.faculty}
-                      </small>
-                    )}
+                    {item.faculty && <small>{item.faculty}</small>}
                   </span>
                   {item.id === value && <Icon icon={Check} size={18} />}
                 </button>
@@ -105,7 +97,7 @@ export function MinorPicker({
             ))}
           </ul>
           {!filtered.length && (
-            <p className={styles.supporting}>Ничего не нашлось. Попробуй другое название.</p>
+            <p className={styles.supporting}>Ничего не нашлось. Попробуйте другое название.</p>
           )}
         </CatalogDialog>
       )}

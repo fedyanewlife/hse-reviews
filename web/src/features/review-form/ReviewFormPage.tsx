@@ -79,7 +79,7 @@ export function ReviewFormPage() {
           <div className={styles.pageState} role="alert">
             <h1>
               {isUnauthorized(catalog.error)
-                ? 'Войди, чтобы оставить отзыв'
+                ? 'Войдите, чтобы оставить отзыв'
                 : 'Не удалось загрузить майноры'}
             </h1>
             <p>{errorMessage(catalog.error)}</p>
@@ -101,7 +101,7 @@ export function ReviewFormPage() {
           <>
             <header className={styles.intro}>
               <h1>Новый отзыв</h1>
-              <p>Расскажи о своём опыте — следующему потоку будет проще выбрать майнор.</p>
+              <p>Расскажите о своём опыте — следующему потоку будет проще выбрать майнор.</p>
             </header>
             <ReviewForm
               items={catalog.items}

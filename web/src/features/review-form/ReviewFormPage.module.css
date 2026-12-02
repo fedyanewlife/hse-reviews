@@ -90,8 +90,7 @@
 .section:has([aria-invalid='true']) {
   border-color: var(--border-error);
 }
-.section h2,
-.preview > h2 {
+.section h2 {
   margin: 0;
   font: 600 20px/1.4 var(--font-display);
   letter-spacing: var(--tracking-display);
@@ -346,29 +345,6 @@
   border: 2px solid var(--border-error);
   border-radius: var(--radius-xs);
 }
-.preview {
-  margin: 0 0 var(--space-6);
-}
-.preview > h2 {
-  margin-bottom: var(--space-4);
-}
-.privacy {
-  display: flex;
-  align-items: start;
-  gap: 12px;
-  margin: 16px 0 0;
-  padding: 18px;
-  border-radius: var(--radius-m);
-  background: var(--surface-subtle);
-  color: var(--text-2);
-  font-size: 13px;
-  line-height: 1.7;
-}
-.privacy svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--logo);
-}
 .supporting {
   margin: 16px 0 0;
   color: var(--text-2);
@@ -377,17 +353,9 @@
 }
 .submitBar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
+  justify-content: flex-end;
   margin-top: 24px;
 }
-.submitBar > p {
-  margin: 0;
-  color: var(--text-2);
-  font-size: 13px;
-}
-.validationMessage,
 .failure {
   max-width: 780px;
   margin: 24px 0 0;
@@ -497,10 +465,7 @@
   overflow-wrap: anywhere;
 }
 .minorList small {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
+  display: block;
   margin-top: 8px;
   color: var(--text-2);
   font-size: 12px;
@@ -513,17 +478,13 @@
   .section {
     padding: 24px;
   }
-  .section h2,
-  .preview > h2 {
+  .section h2 {
     font-size: 18px;
-  }
-  .submitBar {
-    flex-wrap: wrap;
   }
 }
 @media (max-width: 768px) {
   .main {
-    padding-bottom: calc(152px + env(safe-area-inset-bottom));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
   .back {
     margin-bottom: 16px;
@@ -549,9 +510,6 @@
   .section {
     margin-bottom: 16px;
     padding: 20px;
-  }
-  .preview {
-    margin-bottom: var(--space-4);
   }
   .ratingOptions {
     gap: 6px;
@@ -580,8 +538,6 @@
     position: fixed;
     inset: auto 0 0;
     z-index: 10;
-    flex-direction: column-reverse;
-    gap: 10px;
     width: 100%;
     margin: 0;
     padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
@@ -590,9 +546,6 @@
   }
   .submitBar > button {
     width: 100%;
-  }
-  .submitBar > p {
-    font-size: 12px;
   }
   .result {
     min-height: 62vh;
@@ -623,8 +576,7 @@
   .section {
     padding: 16px;
   }
-  .section h2,
-  .preview > h2 {
+  .section h2 {
     font-size: 17px;
   }
   .ratingOptions {

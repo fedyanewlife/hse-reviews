@@ -205,10 +205,14 @@ test('demo catalog ratings and counts agree with the detail review dataset for e
   assert.deepEqual(await demoRepository.getDisciplineReviews('missing'), { items: [] });
 });
 
-test('review card shows criteria and advice without exposing the publication date', () => {
+test('review card shows criteria, experience and advice without exposing the publication date', () => {
   const html = renderToStaticMarkup(
     createElement(ReviewCard, {
-      review: { ...records[0], advice: 'Проверить расписание' },
+      review: {
+        ...records[0],
+        experience: 'Много практических заданий',
+        advice: 'Проверить расписание',
+      },
     }),
   );
   for (const label of [
@@ -216,6 +220,9 @@ test('review card shows criteria and advice without exposing the publication dat
     'Нагрузка',
     'Интерес',
     'Польза',
+    'Впечатления',
+    'Много практических заданий',
+    'Что бы вы хотели знать перед выбором, но не знали?',
     'Проверить расписание',
     '5/5',
     'Пройден в 2025/26',

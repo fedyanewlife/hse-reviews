@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ShieldCheck } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
-import { Icon } from '../../components/ui/Icon';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { errorMessage, isUnauthorized } from '../../shared/api/client';
 import { REVIEW_CRITERIA, type Discipline, type ReviewInput } from '../catalog/catalogTypes';
 import { METRIC_CRITERIA } from '../discipline/disciplineTypes';
 import { MinorPicker } from './MinorPicker';
 import { RatingInput } from './RatingInput';
-import { ReviewPreview } from './ReviewPreview';
 import {
   completedAnswers,
   completionOptions,
@@ -55,7 +52,6 @@ export function ReviewForm({
   const errors = validateReviewDraft(draft, items, options);
   const consentError = tried || consentTouched ? errors.consent : undefined;
   const answered = completedAnswers(draft, items, options);
-  const completion = options.find((value) => value.value === draft.completion)?.label;
   useEffect(() => {
     try {
       sessionStorage.setItem(draftKey, JSON.stringify({ ...draft, consent: false }));
@@ -129,7 +125,7 @@ export function ReviewForm({
           aria-labelledby="completion-heading"
           data-field="completion"
         >
-          <h2 id="completion-heading">Когда проходил</h2>
+          <h2 id="completion-heading">В каком учебном году вы его закончили?</h2>
           <div
             className={styles.completionOptions}
             role="radiogroup"
@@ -159,7 +155,7 @@ export function ReviewForm({
         </section>
         <section className={styles.section} aria-labelledby="ratings-heading">
           <div className={styles.ratingsHeading}>
-            <h2 id="ratings-heading">Оцени по четырём критериям</h2>
+            <h2 id="ratings-heading">Оцените по четырём критериям</h2>
             <p id="criteria-scale">1 — минимум, 5 — максимум</p>
           </div>
           <div className={styles.criteriaGrid}>
@@ -182,11 +178,11 @@ export function ReviewForm({
           aria-labelledby="recommendation-heading"
           data-field="recommendation"
         >
-          <h2 id="recommendation-heading">Порекомендовал бы этот майнор?</h2>
+          <h2 id="recommendation-heading">Порекомендовали бы вы этот майнор?</h2>
           <RatingInput
             stars
             name="recommendation"
-            label="Твоя рекомендация"
+            label="Ваша рекомендация"
             value={draft.ratings.recommendation}
             onChange={(value) => update({ ratings: { ...draft.ratings, recommendation: value } })}
             error={tried ? errors.recommendation : undefined}
@@ -197,7 +193,7 @@ export function ReviewForm({
           aria-labelledby="experience-heading"
           data-field="experience"
         >
-          <h2 id="experience-heading">Расскажи подробнее</h2>
+          <h2 id="experience-heading">Расскажите подробнее</h2>
           <textarea
             name="experience"
             aria-labelledby="experience-heading"
@@ -219,7 +215,7 @@ export function ReviewForm({
           )}
         </section>
         <section className={styles.section} aria-labelledby="advice-heading" data-field="advice">
-          <h2 id="advice-heading">Что стоит знать перед выбором</h2>
+          <h2 id="advice-heading">Что бы вы хотели знать перед выбором, но не знали?</h2>
           <textarea
             name="advice"
             aria-labelledby="advice-heading"
@@ -240,7 +236,6 @@ export function ReviewForm({
             </p>
           )}
         </section>
-        <ReviewPreview draft={draft} completion={completion} />
         <div className={styles.consent} data-field="consent">
           <label>
             <input
@@ -255,34 +250,19 @@ export function ReviewForm({
               aria-invalid={!!consentError}
               aria-describedby={consentError ? 'consent-error' : undefined}
             />
-            <span>Согласен на публикацию отзыва в анонимном виде после проверки</span>
+            <span>Согласие на публикацию отзыва в анонимном виде</span>
           </label>
           {consentError && (
             <p className={styles.fieldError} id="consent-error">
               {consentError}
             </p>
           )}
-          {!demo && (
-            <p className={styles.privacy}>
-              <Icon icon={ShieldCheck} size={21} />
-              <span>
-                После проверки отзыв появится на странице майнора без имени и почты. Аккаунт нужен
-                для проверки лимита отправок.
-              </span>
-            </p>
-          )}
         </div>
       </fieldset>
-      {tried && Object.keys(errors).length > 0 && (
-        <p className={styles.validationMessage} role="alert">
-          Проверь отмеченные поля. Все пять оценок, майнор, статус прохождения и согласие
-          обязательны.
-        </p>
-      )}
       {failure !== null && (
         <div className={styles.failure} role="alert">
           <p>{errorMessage(failure)}</p>
-          <p>Твои ответы остались в форме.</p>
+          <p>Ваши ответы остались в форме.</p>
           {isUnauthorized(failure) ? (
             <Button href="/" variant="secondary">
               Войти
@@ -291,13 +271,6 @@ export function ReviewForm({
         </div>
       )}
       <div className={styles.submitBar}>
-        <p>
-          {pending
-            ? 'Сохраняем твой отзыв…'
-            : answered === REQUIRED_ANSWERS
-              ? 'Все обязательные ответы заполнены'
-              : `Осталось заполнить: ${REQUIRED_ANSWERS - answered}`}
-        </p>
         <Button type="submit" size="l" disabled={pending}>
           {pending ? 'Сохраняем…' : 'Отправить отзыв'}
         </Button>

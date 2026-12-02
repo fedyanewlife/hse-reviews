@@ -1,7 +1,4 @@
-import type { CSSProperties } from 'react';
 import { MessageCircleMore, Star } from 'lucide-react';
-import { DirectionMark } from '../../components/ui/DirectionMark';
-import { DIRECTIONS } from '../../components/ui/directions';
 import { Icon } from '../../components/ui/Icon';
 import { cx } from '../../lib/cx';
 import { reviewCount } from './catalogModel';
@@ -10,19 +7,10 @@ import styles from './CatalogPage.module.css';
 import { disciplineHref } from '../discipline/disciplineModel';
 
 export function CatalogCard({ item }: { item: Discipline }) {
+  const count = item.reviewCount ?? 0;
   return (
-    <article
-      className={cx(styles.card, item.direction && styles.cardWithDirection)}
-      style={
-        item.direction
-          ? ({ '--card-accent': DIRECTIONS[item.direction].color } as CSSProperties)
-          : undefined
-      }
-    >
-      <div className={styles.cardHeading}>
-        {item.direction && <DirectionMark direction={item.direction} size="s" />}
-        {item.faculty && <span className={styles.faculty}>{item.faculty}</span>}
-      </div>
+    <article className={styles.card}>
+      {item.faculty && <span className={styles.faculty}>{item.faculty}</span>}
       <h2 className={cx(styles.cardTitle, item.title.length > 32 && styles.cardTitleLong)}>
         <a href={disciplineHref(item.id)}>{item.title}</a>
       </h2>
@@ -43,10 +31,10 @@ export function CatalogCard({ item }: { item: Discipline }) {
         <span aria-hidden="true">·</span>
         <span
           className={styles.reviewCount}
-          aria-label={`${reviewCount(item.reviewCount)} о майноре «${item.title}»`}
+          aria-label={`${reviewCount(count)} о майноре «${item.title}»`}
         >
           <Icon icon={MessageCircleMore} size={20} />
-          {item.reviewCount.toLocaleString('ru-RU')}
+          {count.toLocaleString('ru-RU')}
         </span>
       </div>
     </article>
@@ -58,10 +46,7 @@ export function CatalogSkeleton() {
     <div className={styles.grid} aria-hidden="true">
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className={cx(styles.card, styles.skeleton)}>
-          <div className={styles.skeletonHeading}>
-            <span className={styles.skeletonMark} />
-            <span className={styles.skeletonFaculty} />
-          </div>
+          <span className={styles.skeletonFaculty} />
           <div className={styles.skeletonName}>
             <span className={styles.skeletonTitle} />
             <span className={styles.skeletonTitleShort} />

@@ -10,6 +10,7 @@
   min-height: 100vh;
   padding: 40px clamp(24px, 3vw, 48px) 64px;
   overflow: hidden;
+  background: var(--surface-subtle);
   transition: background-color 1200ms var(--slow-ease);
 }
 
@@ -197,13 +198,6 @@
   transform: translateY(0);
 }
 
-.cardLine {
-  display: block;
-  height: calc(4px * var(--showcase-scale));
-  flex: none;
-  background: var(--dir-color);
-}
-
 .cardBody {
   display: grid;
   flex: 1;
@@ -214,25 +208,16 @@
     calc(22px * var(--showcase-scale));
 }
 
-.cardMark {
-  display: flex;
-  grid-column: 1 / -1;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: calc(-6px * var(--showcase-scale));
-}
-
-.cardMark > :first-child {
-  flex-shrink: 0;
-  font-size: calc(13px * var(--showcase-scale));
-}
-
 .cardFaculty {
+  justify-self: start;
+  margin-bottom: calc(-6px * var(--showcase-scale));
   min-width: 0;
   max-width: 75%;
-  font: 600 calc(13px * var(--showcase-scale)) / 1.35 var(--font-body);
-  text-align: right;
+  padding: calc(3px * var(--showcase-scale)) calc(8px * var(--showcase-scale));
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--logo) 10%, transparent);
+  font: 700 calc(14px * var(--showcase-scale)) / 1.35 var(--font-body);
+  text-align: start;
   overflow-wrap: anywhere;
   color: var(--logo);
 }

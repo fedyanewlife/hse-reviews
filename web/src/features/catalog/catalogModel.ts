@@ -1,10 +1,11 @@
-import { CATALOG_DIRECTIONS, type CatalogFilters, type Discipline } from './catalogTypes';
+import type { CatalogRepository } from './catalogRepository';
+import type { CatalogFilters, Discipline } from './catalogTypes';
 
 export const PAGE_SIZE = 6;
+const REVIEW_REQUEST_BATCH_SIZE = 6;
 
 export const DEFAULT_CATALOG_FILTERS: CatalogFilters = {
   query: '',
-  direction: 'all',
   sort: 'title',
 };
 
@@ -14,19 +15,39 @@ export function selectDisciplines(items: readonly Discipline[], filters: Catalog
   const words = normalize(filters.query).split(/\s+/).filter(Boolean);
   return items
     .filter((item) => {
-      const label = CATALOG_DIRECTIONS.find((value) => value.id === item.direction)?.label ?? '';
-      const text = normalize(`${item.title} ${item.faculty} ${item.facultyLabel ?? ''} ${label}`);
-      return (
-        words.every((word) => text.includes(word)) &&
-        (filters.direction === 'all' || item.direction === filters.direction)
-      );
+      const text = normalize(`${item.title} ${item.faculty} ${item.facultyLabel ?? ''}`);
+      return words.every((word) => text.includes(word));
     })
     .sort((a, b) => {
       const tie = a.title.localeCompare(b.title, 'ru');
-      if (filters.sort === 'reviews') return b.reviewCount - a.reviewCount || tie;
+      if (filters.sort === 'reviews') return (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || tie;
       if (filters.sort === 'rating') return (b.rating ?? -1) - (a.rating ?? -1) || tie;
       return tie;
     });
+}
+
+export async function countCatalogReviews(
+  items: readonly Discipline[],
+  loadReviews: CatalogRepository['getDisciplineReviews'],
+  signal: AbortSignal,
+) {
+  let total = 0;
+  const missingCounts: string[] = [];
+  for (const { id, reviewCount } of items) {
+    if (reviewCount === null) missingCounts.push(id);
+    else total += reviewCount;
+  }
+
+  for (let offset = 0; offset < missingCounts.length; offset += REVIEW_REQUEST_BATCH_SIZE) {
+    signal.throwIfAborted();
+    const batch = await Promise.all(
+      missingCounts
+        .slice(offset, offset + REVIEW_REQUEST_BATCH_SIZE)
+        .map((id) => loadReviews(id, signal)),
+    );
+    for (const { items: reviews } of batch) total += reviews.length;
+  }
+  return total;
 }
 
 export function minorCount(count: number) {

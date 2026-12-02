@@ -1,7 +1,5 @@
 import type { CSSProperties } from 'react';
 import { MessageCircleMore, Star } from 'lucide-react';
-import { DirectionMark } from '../../../components/ui/DirectionMark';
-import { DIRECTIONS } from '../../../components/ui/directions';
 import { Icon } from '../../../components/ui/Icon';
 import { SearchField } from '../../../components/ui/SearchField';
 import { cx } from '../../../lib/cx';
@@ -80,14 +78,14 @@ export function LoginShowcase() {
   return (
     <div
       className={styles.showcase}
-      style={{ backgroundColor: DIRECTIONS[active.direction].bg }}
+      style={{ backgroundColor: active.background }}
       aria-hidden="true"
     >
       {cards.map((card) => (
         <span
           key={card.query}
           className={cx(styles.layer, card === active && styles.layerActive)}
-          style={{ '--layer-bg': DIRECTIONS[card.direction].bg } as CSSProperties}
+          style={{ '--layer-bg': card.background } as CSSProperties}
         />
       ))}
 
@@ -137,14 +135,9 @@ function MinorCard({
   return (
     <article
       className={cx(styles.card, active && styles.cardActive, visible && styles.cardVisible)}
-      style={{ '--dir-color': DIRECTIONS[card.direction].color } as CSSProperties}
     >
-      <span className={styles.cardLine} />
       <div className={styles.cardBody}>
-        <span className={styles.cardMark}>
-          <DirectionMark direction={card.direction} size="s" />
-          <span className={styles.cardFaculty}>{card.faculty}</span>
-        </span>
+        <span className={styles.cardFaculty}>{card.faculty}</span>
         <p
           className={cx(
             styles.cardTitle,

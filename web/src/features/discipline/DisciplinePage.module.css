@@ -1,9 +1,13 @@
 .page {
-  --discipline-accent: var(--dir-it);
-  --discipline-tint: var(--dir-it-bg);
+  --hero-start: #e0f4fc;
+  --hero-end: #efebfd;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
+}
+:global([data-theme='dark']) .page {
+  --hero-start: #10293a;
+  --hero-end: #241e44;
 }
 .main {
   width: min(1312px, calc(100% - 96px));
@@ -34,29 +38,22 @@
   min-height: 340px;
   padding: var(--space-10);
   border-radius: 22px;
-  background: linear-gradient(115deg, var(--discipline-tint), var(--dir-soc-bg));
+  background: linear-gradient(115deg, var(--hero-start), var(--hero-end));
 }
 .heroCopy {
   min-width: 0;
 }
-.heroMark {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
+.heroFaculty {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--logo) 12%, transparent);
   color: var(--logo);
-  font-size: var(--type-xs);
+  font-size: var(--type-body);
   font-weight: var(--weight-bold);
-  line-height: var(--lh-xs);
-}
-.heroMark > :first-child {
-  flex: none;
-  color: inherit;
-  font-size: inherit;
-  line-height: inherit;
-}
-.heroMark > :last-child {
-  min-width: 0;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 .hero h1 {
@@ -324,20 +321,13 @@
   margin: 0;
   font-weight: var(--weight-bold);
 }
-.reviewText {
-  margin: var(--space-4) 0;
-  font-size: 15px;
-  line-height: 1.75;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
 .clampedText {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 6;
   -webkit-box-orient: vertical;
 }
-.reviewAdvice {
+.reviewSection {
   margin-block: var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-m);
@@ -345,10 +335,10 @@
   font-size: var(--type-sm);
   line-height: 1.6;
 }
-.reviewAdvice strong {
+.reviewSection strong {
   font-size: var(--type-xs);
 }
-.reviewAdvice p {
+.reviewSection p {
   margin: var(--space-2) 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -445,8 +435,8 @@
   .hero h1.longHeading {
     font-size: clamp(18px, 7cqw, 30px);
   }
-  .heroMark {
-    font-size: 12px;
+  .heroFaculty {
+    font-size: var(--type-sm);
   }
   .recommendationPanel {
     padding: var(--space-4);
@@ -470,9 +460,6 @@
   }
   .reviewsToolbar > .sectionHeading {
     flex: 1;
-  }
-  .reviewText {
-    font-size: var(--type-sm);
   }
   .reviewMetrics {
     gap: 6px;

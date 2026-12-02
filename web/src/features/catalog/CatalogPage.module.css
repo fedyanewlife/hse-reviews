@@ -123,140 +123,9 @@
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-float);
 }
-.heroIllustration {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-self: start;
-  align-items: start;
-  gap: var(--space-6);
-  padding-block: var(--space-2) var(--space-3);
-}
-.heroQuotePosition {
-  min-width: 0;
-  transform: rotate(-3deg);
-}
-.heroQuotePosition + .heroQuotePosition {
-  margin-top: var(--space-6);
-  transform: rotate(3deg);
-}
-.heroQuote {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-l);
-  background: var(--surface);
-  color: var(--text);
-  font: var(--weight-medium) var(--type-xs)/var(--lh-xs) var(--font-body);
-  text-decoration: none;
-  text-align: left;
-  cursor: pointer;
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-.heroQuote:hover {
-  color: var(--text);
-}
-.heroQuote:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 4px;
-}
-.heroQuote[data-phase='leaving'] {
-  animation: heroReviewExit 200ms ease-in both;
-}
-.heroQuote[data-phase='entering'] {
-  animation: heroReviewEnter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-@keyframes heroReviewExit {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(0, -8px, 0) scale(1);
-  }
-}
-@keyframes heroReviewEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-.hero:hover .heroQuote,
-.hero:focus-within .heroQuote {
-  animation-play-state: paused;
-}
-.heroQuote::after {
-  position: absolute;
-  bottom: -6px;
-  left: 28px;
-  width: 12px;
-  height: 12px;
-  border-right: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  transform: rotate(45deg);
-  content: '';
-}
-.heroStars {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: var(--weight-bold);
-}
-.heroStarIcons {
-  display: inline-flex;
-  gap: 3px;
-}
 .star {
   color: var(--star);
   fill: var(--star);
-}
-.mutedStar {
-  color: var(--border);
-  fill: var(--border);
-}
-.heroQuoteText {
-  display: -webkit-box;
-  height: calc(2 * var(--type-xs) * var(--lh-xs));
-  margin: var(--space-2) 0;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.heroQuote small {
-  display: block;
-  overflow: hidden;
-  color: var(--text-2);
-  font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .heroQuote[data-phase] {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (min-width: 769px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .heroQuotePosition {
-    transition: transform 200ms var(--ease);
-  }
-  .heroQuotePosition:hover,
-  .heroQuotePosition:focus-within {
-    transform: rotate(-3deg) scale(1.035);
-  }
-  .heroQuotePosition + .heroQuotePosition:hover,
-  .heroQuotePosition + .heroQuotePosition:focus-within {
-    transform: rotate(3deg) scale(1.035);
-  }
 }
 .notice {
   margin: 20px 0;
@@ -267,25 +136,41 @@
   font-size: 14px;
 }
 
-.filterRow {
+.catalogControls {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   margin: var(--space-10) 0 var(--space-4);
 }
-.filterRow .search {
+.catalogControls .search {
   --h: var(--control-h-l);
   --fs: var(--type-body);
 
   flex: 1;
   min-width: 0;
 }
-.filterRow .search input {
+.catalogControls .search input {
   border-color: var(--border);
   border-radius: var(--radius-full);
 }
-.filterRow .search input:focus {
+.catalogControls .search input:focus {
   border-color: var(--border-focus);
+}
+.catalogControls .catalogSort {
+  --select-height: var(--control-h-l);
+  flex: none;
+  width: 208px;
+}
+.catalogSort > button {
+  justify-content: center;
+  padding-inline: var(--space-5);
+  font-size: var(--type-body);
+}
+.catalogSort > button > svg {
+  margin-inline-start: 0;
+}
+.catalogSort > [role='listbox'] {
+  width: max(100%, 208px);
 }
 .resultCount {
   margin: 0 0 var(--space-4);
@@ -311,7 +196,7 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   row-gap: 18px;
   height: 100%;
   min-width: 0;
@@ -322,28 +207,19 @@
   border-radius: var(--radius-l);
   background: var(--catalog-card);
 }
-.cardWithDirection {
-  border-top: 4px solid var(--card-accent);
-}
-.cardHeading {
-  display: flex;
-  grid-column: 1 / -1;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: -6px;
-}
-.cardHeading > :first-child {
-  flex: none;
-  font-size: 13px;
+.card:has(.faculty),
+.skeleton {
+  grid-template-rows: auto 1fr auto;
 }
 .faculty {
-  min-width: 0;
-  max-width: 75%;
-  margin-inline-start: auto;
-  font: 600 13px/1.35 var(--font-body);
+  justify-self: start;
+  margin-bottom: -6px;
+  padding: 3px 8px;
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--logo) 10%, transparent);
+  font: 700 14px/1.35 var(--font-body);
   color: var(--logo);
-  text-align: right;
+  text-align: start;
   overflow-wrap: anywhere;
 }
 .cardTitle {
@@ -453,27 +329,17 @@
   margin: 0 0 20px;
   font-size: 14px;
 }
-.skeleton {
-  border-top-width: 4px;
-}
 .skeleton span {
   display: block;
   border-radius: 8px;
   background: var(--surface-muted);
   animation: breathe 1.5s ease-in-out infinite alternate;
 }
-.skeletonMark {
-  width: 24%;
-  height: 12px;
-}
-.skeletonHeading {
-  display: flex;
-  justify-content: space-between;
-  grid-column: 1 / -1;
-}
 .skeletonFaculty {
-  width: 15%;
-  height: 12px;
+  justify-self: start;
+  width: 40%;
+  height: 25px;
+  margin-bottom: -6px;
 }
 .skeletonName {
   grid-column: 1 / -1;
@@ -576,12 +442,8 @@
   .hero.heroCatalog {
     grid-template-columns: minmax(0, 1fr);
   }
-  .filterRow {
-    flex-wrap: wrap;
+  .catalogControls {
     margin-top: var(--space-6);
-  }
-  .filterRow .search {
-    flex: 0 0 100%;
   }
   .header {
     flex-wrap: wrap;
@@ -621,6 +483,15 @@
   }
   .main {
     padding-block: 16px 28px;
+  }
+  .catalogControls {
+    flex-wrap: wrap;
+  }
+  .catalogControls .search {
+    flex-basis: 100%;
+  }
+  .catalogControls .catalogSort {
+    width: auto;
   }
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -689,9 +560,6 @@
   }
   .hero.heroCatalog {
     min-height: 0;
-  }
-  .heroIllustration {
-    display: none;
   }
 }
 
