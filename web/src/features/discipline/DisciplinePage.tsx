@@ -1,0 +1,257 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowDown, Pencil, Star } from 'lucide-react';
+import { Button } from '../../components/ui/Button';
+import { DirectionMark } from '../../components/ui/DirectionMark';
+import { DIRECTIONS } from '../../components/ui/directions';
+import { Icon } from '../../components/ui/Icon';
+import { SelectMenu } from '../../components/ui/SelectMenu';
+import { errorMessage } from '../../shared/api/client';
+import { CatalogHeader } from '../catalog/CatalogHeader';
+import { reviewCount } from '../catalog/catalogModel';
+import { useCatalog } from '../catalog/useCatalog';
+import { useDisciplineReviews } from '../catalog/useDisciplineReviews';
+import { reviewSummary, sortReviews } from './disciplineModel';
+import { DisciplineRatings } from './DisciplineRatings';
+import { DisciplineReviewCard } from './DisciplineReviewCard';
+import type { ReviewSort } from './disciplineTypes';
+import styles from './DisciplinePage.module.css';
+import { reviewFormHref } from '../review-form/reviewFormModel';
+
+export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
+  const catalog = useCatalog(null);
+  const item = catalog.items.find((value) => value.id === disciplineId);
+  const data = useDisciplineReviews(item?.id ?? null);
+  const [notice, setNotice] = useState('');
+  const [sort, setSort] = useState<ReviewSort>('newest');
+  const [limit, setLimit] = useState(6);
+  const [requestedReview, setRequestedReview] = useState<{ id: string } | null>(null);
+  const [heroPassed, setHeroPassed] = useState(false);
+  const heroActions = useRef<HTMLDivElement>(null);
+  const summary = reviewSummary(data.items);
+  const sorted = sortReviews(data.items, sort);
+  const visible = sorted.slice(0, limit);
+
+  useEffect(() => {
+    document.title = `${item?.title ?? 'Майнор'} — ОтзоВышка`;
+  }, [item?.title]);
+  useEffect(() => {
+    if (!requestedReview) return;
+    const element = document.getElementById(`review-${requestedReview.id}`);
+    element?.scrollIntoView({ block: 'start' });
+    element?.focus({ preventScroll: true });
+  }, [requestedReview]);
+  useEffect(() => {
+    const actions = heroActions.current;
+    if (!actions) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setHeroPassed(entry.boundingClientRect.bottom <= 0);
+    });
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, [item]);
+
+  const sortOptions: { value: ReviewSort; label: string }[] = [
+    { value: 'newest', label: 'Новые' },
+    { value: 'highest', label: 'Выше оценка' },
+    { value: 'lowest', label: 'Ниже оценка' },
+  ];
+
+  return (
+    <div
+      className={styles.page}
+      style={
+        item
+          ? ({
+              '--discipline-accent': DIRECTIONS[item.direction].color,
+              '--discipline-tint': DIRECTIONS[item.direction].bg,
+            } as CSSProperties)
+          : undefined
+      }
+    >
+      <a href="#main-content" className={styles.skipLink}>
+        К содержимому
+      </a>
+      <CatalogHeader onError={setNotice} />
+      <main className={styles.main} id="main-content">
+        <nav className={styles.breadcrumb} aria-label="Хлебные крошки">
+          <a href="/catalog">Майноры</a>
+          <span aria-hidden="true">/</span>
+          <span>{item ? DIRECTIONS[item.direction].label : 'Майнор'}</span>
+        </nav>
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
+        {catalog.status === 'loading' ? (
+          <section className={styles.state} aria-busy="true">
+            <h1>Загружаем майнор…</h1>
+            <p role="status">Собираем оценки и отзывы студентов.</p>
+          </section>
+        ) : catalog.status === 'error' ? (
+          <section className={styles.state}>
+            <h1>Не удалось загрузить майнор</h1>
+            <p>{errorMessage(catalog.error)}</p>
+            <Button variant="secondary" onClick={catalog.retry}>
+              Попробовать снова
+            </Button>
+          </section>
+        ) : !item ? (
+          <section className={styles.state}>
+            <h1>Такого майнора не нашлось</h1>
+            <p>Возможно, ссылка устарела. Найдите нужный майнор в каталоге.</p>
+            <Button href="/catalog">Перейти в каталог</Button>
+          </section>
+        ) : (
+          <>
+            <section className={styles.hero} aria-labelledby="discipline-title">
+              <div className={styles.heroCopy}>
+                <div className={styles.heroMark}>
+                  <DirectionMark direction={item.direction} size="s" />
+                  <span>{item.faculty}</span>
+                </div>
+                <h1
+                  id="discipline-title"
+                  className={
+                    item.title.split(/\s+/).some((word) => word.length > 14)
+                      ? styles.longHeading
+                      : undefined
+                  }
+                >
+                  {item.title}
+                </h1>
+                <div className={styles.heroActions} ref={heroActions}>
+                  <Button
+                    href={reviewFormHref(disciplineId)}
+                    size="l"
+                    className={styles.heroWriteButton}
+                  >
+                    <Icon icon={Pencil} size={18} />
+                    Оставить отзыв
+                  </Button>
+                </div>
+              </div>
+              <section
+                className={styles.recommendationPanel}
+                aria-labelledby="recommendation-title"
+                aria-busy={data.status === 'loading'}
+              >
+                <div className={styles.recommendationHeader}>
+                  <h2 id="recommendation-title">Рекомендуют</h2>
+                  {summary.recommendedPercent !== null && (
+                    <span>{summary.recommendedPercent}%</span>
+                  )}
+                </div>
+                <div className={styles.heroRating}>
+                  <span className={styles.overall}>
+                    <Icon icon={Star} size={30} className={styles.star} />
+                    {(data.status === 'ready'
+                      ? summary.averages.recommendation
+                      : item.rating
+                    )?.toLocaleString('ru-RU', {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }) ?? '—'}
+                  </span>
+                  <span className={styles.reviewTotal}>
+                    {data.status === 'loading'
+                      ? 'Загружаем отзывы…'
+                      : reviewCount(data.status === 'ready' ? summary.count : item.reviewCount)}
+                  </span>
+                </div>
+                {summary.count > 0 && (
+                  <ol className={styles.distribution} aria-label="Распределение рекомендаций">
+                    {summary.distribution.map(({ rating, count }) => (
+                      <li key={rating} aria-label={`${rating} из 5, ${reviewCount(count)}`}>
+                        <span>
+                          {rating} <Icon icon={Star} size={12} className={styles.star} />
+                        </span>
+                        <span className={styles.histogramTrack} aria-hidden="true">
+                          <i style={{ width: `${(count / summary.count) * 100}%` }} />
+                        </span>
+                        <strong>{count}</strong>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </section>
+            </section>
+            {data.status === 'error' ? (
+              <section className={styles.state} id="reviews">
+                <h2>Отзывы не загрузились</h2>
+                <p>{errorMessage(data.error)}</p>
+                <Button variant="secondary" onClick={data.retry}>
+                  Повторить загрузку
+                </Button>
+              </section>
+            ) : data.status === 'loading' ? (
+              <section className={styles.loadingPanel} id="reviews" aria-busy="true">
+                <p role="status">Загружаем отзывы и оценки…</p>
+                {[1, 2, 3].map((value) => (
+                  <span key={value} />
+                ))}
+              </section>
+            ) : (
+              <div className={styles.layout}>
+                <DisciplineRatings averages={summary.averages} />
+                <section className={styles.reviews} id="reviews" aria-labelledby="reviews-title">
+                  <div className={styles.reviewsToolbar}>
+                    <div className={styles.sectionHeading}>
+                      <h2 id="reviews-title">Отзывы</h2>
+                      <span>{summary.count}</span>
+                    </div>
+                    <SelectMenu
+                      value={sort}
+                      onChange={(value) => {
+                        setSort(value);
+                        setLimit(6);
+                      }}
+                      options={sortOptions}
+                      label="Порядок отзывов"
+                    />
+                  </div>
+                  <div className={styles.reviewList}>
+                    {visible.map((review) => (
+                      <DisciplineReviewCard key={review.id} review={review} />
+                    ))}
+                  </div>
+                  {!visible.length && (
+                    <div className={styles.state}>
+                      <h3>Здесь будет первый отзыв</h3>
+                      <p>Пока нет опубликованных оценок и впечатлений студентов.</p>
+                    </div>
+                  )}
+                  {sorted.length > limit && (
+                    <div className={styles.more}>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          const next = sorted[limit];
+                          setLimit((value) => value + 6);
+                          if (next) setRequestedReview({ id: next.id });
+                        }}
+                      >
+                        Показать ещё отзывы <Icon icon={ArrowDown} size={16} />
+                      </Button>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+            <div
+              className={styles.mobileActions}
+              data-visible={heroPassed}
+              role="region"
+              aria-label="Действия с майнором"
+            >
+              <Button href={reviewFormHref(disciplineId)}>
+                <Icon icon={Pencil} size={17} />
+                Оставить отзыв
+              </Button>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
