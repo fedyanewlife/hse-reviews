@@ -273,53 +273,91 @@
   margin-top: var(--space-4);
 }
 .reviewCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   scroll-margin-top: var(--space-6);
 }
 .reviewCard:focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 3px;
 }
+.reviewBody {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-block-start: var(--space-3);
+}
 .reviewHeader {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: 12px;
+  font-size: var(--type-sm);
 }
-.completion,
-.recommendation {
+.reviewRecommendation,
+.reviewCompletion {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  min-height: 30px;
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  font-weight: var(--weight-bold);
-}
-.completion {
-  background: var(--surface-subtle);
-}
-.reviewMetrics {
-  display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  margin: var(--space-4) 0;
-  font-size: 12px;
 }
-.reviewMetrics > div {
-  display: inline-flex;
-  gap: var(--space-1);
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-}
-.reviewMetrics dt {
+.reviewCompletion {
   color: var(--text-2);
 }
-.reviewMetrics dd {
+.reviewCompletion > span {
+  color: var(--border-strong);
+}
+.reviewStars {
+  display: inline-flex;
+  gap: 2px;
+}
+.emptyReviewStar {
+  color: var(--border-strong);
+}
+.reviewMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  align-content: start;
+  gap: var(--space-2) var(--space-5);
+  margin: var(--space-4) 0 0;
+  color: var(--text-2);
+  font-size: 15px;
+}
+.reviewCard[data-has-text='true'] .reviewMetrics {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--border);
+}
+.reviewMetric {
+  display: grid;
+  grid-template-columns: minmax(5.75em, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-2);
+}
+.reviewMetric dd {
   margin: 0;
-  font-weight: var(--weight-bold);
+}
+.reviewDots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.reviewDots > span {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+.reviewDots > span[data-filled] {
+  border-color: var(--logo);
+  background: var(--logo);
+}
+.reviewExperience p,
+.reviewAdvice p {
+  max-width: 76ch;
+  margin: 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .clampedText {
   display: -webkit-box;
@@ -327,21 +365,58 @@
   -webkit-line-clamp: 6;
   -webkit-box-orient: vertical;
 }
-.reviewSection {
-  margin-block: var(--space-4);
-  padding: var(--space-4);
-  border-radius: var(--radius-m);
-  background: var(--surface-subtle);
+.reviewAdvice {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--border-strong);
   font-size: var(--type-sm);
-  line-height: 1.6;
 }
-.reviewSection strong {
+.reviewAdvice strong {
+  color: var(--text-2);
   font-size: var(--type-xs);
 }
-.reviewSection p {
-  margin: var(--space-2) 0 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.reviewAdvice p {
+  margin-block-start: var(--space-1);
+}
+@media (min-width: 769px) {
+  .reviewCard[data-has-text='true'] {
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 28%);
+    grid-template-rows: max-content 1fr;
+    column-gap: var(--space-6);
+  }
+  .reviewCard[data-has-text='true']::before {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    justify-self: start;
+    width: 1px;
+    background: var(--border);
+    pointer-events: none;
+    content: '';
+  }
+  .reviewCard[data-has-text='true'] .reviewBody {
+    grid-area: 2 / 1;
+  }
+  .reviewCard[data-has-text='true'] .reviewMetrics {
+    grid-area: 1 / 2 / 3;
+    grid-template-columns: max-content;
+    align-self: start;
+    margin-block-start: 0;
+    padding-block-start: 0;
+    padding-inline-start: calc(var(--space-5) + 1px);
+    border-block-start: 0;
+  }
+}
+@media (max-width: 440px) {
+  .reviewMetrics {
+    grid-template-columns: max-content;
+  }
+}
+@media (max-width: 420px) {
+  .reviewCompletion {
+    flex-basis: 100%;
+  }
+  .reviewCompletion > span {
+    display: none;
+  }
 }
 .more {
   display: flex;
@@ -460,12 +535,6 @@
   }
   .reviewsToolbar > .sectionHeading {
     flex: 1;
-  }
-  .reviewMetrics {
-    gap: 6px;
-  }
-  .reviewMetrics > div {
-    padding-inline: var(--space-2);
   }
   .mobileActions {
     position: fixed;

@@ -8,6 +8,10 @@ import { disciplineHref } from '../discipline/disciplineModel';
 
 export function CatalogCard({ item }: { item: Discipline }) {
   const count = item.reviewCount ?? 0;
+  const rating = item.rating?.toLocaleString('ru-RU', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   return (
     <article className={styles.card}>
       {item.faculty && <span className={styles.faculty}>{item.faculty}</span>}
@@ -17,16 +21,10 @@ export function CatalogCard({ item }: { item: Discipline }) {
       <div className={styles.cardMeta}>
         <span
           className={styles.rating}
-          aria-label={
-            item.rating === null
-              ? 'Пока нет оценок'
-              : `Рейтинг ${item.rating.toLocaleString('ru-RU')} из 5`
-          }
+          aria-label={rating === undefined ? 'Пока нет оценок' : `Рейтинг ${rating} из 5`}
         >
           <Icon icon={Star} size={20} className={styles.star} />
-          {item.rating === null
-            ? '—'
-            : item.rating.toLocaleString('ru-RU', { minimumFractionDigits: 1 })}
+          {rating ?? '—'}
         </span>
         <span aria-hidden="true">·</span>
         <span

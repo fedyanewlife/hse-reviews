@@ -49,10 +49,7 @@ export function createDemoCatalogRepository(storage: DemoStorage): CatalogReposi
         const summary = reviewSummary(demoPublishedReviews(item));
         return {
           ...item,
-          rating:
-            summary.averages.recommendation === null
-              ? null
-              : Number(summary.averages.recommendation.toFixed(1)),
+          rating: summary.averages.recommendation,
           reviewCount: summary.count,
         };
       }),

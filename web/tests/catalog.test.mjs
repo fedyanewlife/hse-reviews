@@ -68,7 +68,7 @@ test('the catalog sort button shows the same label for every sort order', () => 
       /<button\b[^>]*aria-label="Сортировка"[^>]*>[\s\S]*?<\/button>/,
     )?.[0];
     assert.match(trigger ?? '', />Сортировка<\/span>/);
-    assert.doesNotMatch(trigger, /По алфавиту|Больше отзывов|Выше рейтинг/);
+    assert.doesNotMatch(trigger, /По алфавиту|Больше отзывов|Рейтинг с учётом числа отзывов/);
   }
 });
 
@@ -110,6 +110,23 @@ test('sorting does not mutate data and works on a subset', () => {
     items.map((item) => item.id),
     ids,
   );
+});
+
+test('rating sort uses the full catalog average and review counts while cards show the raw average', () => {
+  const [base] = items;
+  const catalog = [
+    { ...base, id: 'one', title: 'Курс с одной оценкой', rating: 5, reviewCount: 1 },
+    { ...base, id: 'many', title: 'Курс с тридцатью оценками', rating: 4.7, reviewCount: 30 },
+    { ...base, id: 'prior', title: 'Майнор для общей статистики', rating: 3.4, reviewCount: 20 },
+    { ...base, id: 'unrated', title: 'Курс без оценок', rating: null, reviewCount: 0 },
+  ];
+  const sorted = model.selectDisciplines(catalog, { ...filters, query: 'курс', sort: 'rating' });
+  assert.deepEqual(
+    sorted.map(({ id }) => id),
+    ['many', 'one', 'unrated'],
+  );
+  const html = renderToStaticMarkup(createElement(CatalogCard, { item: sorted[0] }));
+  assert.match(html, /aria-label="Рейтинг 4,7 из 5"[^>]*>.*<\/svg>4,7<\/span>/);
 });
 
 test('Russian result and review counts use the correct forms', () => {
@@ -210,7 +227,7 @@ test('the short Go response renders a plain card linking to its minor without a 
   assert.match(html, /aria-label="0 отзывов о майноре «Анализ»"[^>]*>.*<\/svg>0<\/span>/);
 });
 
-test('the catalog total uses available counts and fetches published reviews for missing counts', async () => {
+test('catalog ratings and counts use published reviews where summary fields are missing', async () => {
   const { signal } = new AbortController();
   const requests = [];
   const review = {
@@ -228,24 +245,44 @@ test('the catalog total uses available counts and fetches published reviews for 
       if (url === '/minors') {
         return json({
           items: [
-            { id: 41, name: 'Теория', review_count: 3 },
+            { id: 41, name: 'Теория', rating: 4.7, review_count: 3 },
             { id: 42, name: 'Анализ' },
             { id: 43, name: 'Практика', review_count: 0 },
             { id: 44, name: 'История' },
+            { id: 45, name: 'Математика', review_count: 1 },
           ],
         });
       }
-      if (url === '/minors/42/reviews') return json({ items: [review, { ...review, id: 101 }] });
+      if (url === '/minors/42/reviews')
+        return json({ items: [review, { ...review, id: 101, recommendation_rating: 4 }] });
+      if (url === '/minors/45/reviews')
+        return json({ items: [{ ...review, id: 102, recommendation_rating: 3 }] });
       assert.equal(url, '/minors/44/reviews');
       return json({ items: [] });
     },
   });
   const catalog = await repository.listDisciplines(signal);
-  assert.equal(
-    await model.countCatalogReviews(catalog, repository.getDisciplineReviews, signal),
-    5,
+  const resolved = await model.loadCatalogRatings(catalog, repository.getDisciplineReviews, signal);
+  assert.deepEqual(
+    resolved.map(({ rating, reviewCount }) => [rating, reviewCount]),
+    [
+      [4.7, 3],
+      [4.5, 2],
+      [null, 0],
+      [null, 0],
+      [3, 1],
+    ],
   );
-  assert.deepEqual(requests, ['/minors', '/minors/42/reviews', '/minors/44/reviews']);
+  assert.equal(
+    resolved.reduce((total, item) => total + item.reviewCount, 0),
+    6,
+  );
+  assert.deepEqual(requests, [
+    '/minors',
+    '/minors/42/reviews',
+    '/minors/44/reviews',
+    '/minors/45/reviews',
+  ]);
 });
 
 test('API errors do not fall back to demo and a non-JSON 401 is recognized', async () => {

@@ -158,6 +158,20 @@ test('published review DTO preserves five ratings, dates and nullable completion
     assert.throws(() => api.decodePublishedReview({ ...dto, ...change }, '42'));
 });
 
+test('published reviews require all five ratings', () => {
+  for (const field of [
+    'difficulty_rating',
+    'workload_rating',
+    'interest_rating',
+    'usefulness_rating',
+    'recommendation_rating',
+  ]) {
+    for (const missing of [undefined, null]) {
+      assert.throws(() => api.decodePublishedReview({ ...dto, [field]: missing }, '42'));
+    }
+  }
+});
+
 test('detail reviews use the existing endpoint with credentials and cancellation', async () => {
   const controller = new AbortController();
   const repository = api.createApiCatalogRepository({
@@ -199,7 +213,7 @@ test('demo catalog ratings and counts agree with the detail review dataset for e
     const { items: reviews } = await demoRepository.getDisciplineReviews(item.id);
     const summary = model.reviewSummary(reviews);
     assert.equal(item.reviewCount, summary.count);
-    assert.equal(item.rating, Number(summary.averages.recommendation.toFixed(1)));
+    assert.equal(item.rating, summary.averages.recommendation);
     assert.equal(new Set(reviews.map((value) => value.id)).size, reviews.length);
   }
   assert.deepEqual(await demoRepository.getDisciplineReviews('missing'), { items: [] });
@@ -220,13 +234,37 @@ test('review card shows criteria, experience and advice without exposing the pub
     'Нагрузка',
     'Интерес',
     'Польза',
-    'Впечатления',
     'Много практических заданий',
     'Что бы вы хотели знать перед выбором, но не знали?',
     'Проверить расписание',
-    '5/5',
+    'Рекомендация: 5 из 5',
+    'Рекомендует',
     'Пройден в 2025/26',
   ])
     assert.ok(html.includes(label));
+  assert.match(html, /data-has-text="true"/);
+  assert.equal((html.match(/<svg\b/g) ?? []).length, 5);
+  assert.equal((html.match(/data-filled=""/g) ?? []).length, 16);
   assert.doesNotMatch(html, /<time\b|отзыв от/iu);
+});
+
+test('review cards support either text or assessments alone', () => {
+  for (const [experience, advice] of [
+    ['Текст впечатлений', ''],
+    ['', 'Совет автора'],
+    ['', ''],
+    [' ', '\n'],
+  ]) {
+    const html = renderToStaticMarkup(
+      createElement(ReviewCard, { review: { ...records[0], experience, advice } }),
+    );
+    assert.ok(html.includes(`data-has-text="${Boolean(experience.trim() || advice.trim())}"`));
+    assert.equal(html.includes('Текст впечатлений'), Boolean(experience.trim()));
+    assert.equal(
+      html.includes('Что бы вы хотели знать перед выбором, но не знали?'),
+      Boolean(advice.trim()),
+    );
+    assert.equal(html.includes('Совет автора'), Boolean(advice.trim()));
+    assert.doesNotMatch(html, /Отзыв без комментария/);
+  }
 });

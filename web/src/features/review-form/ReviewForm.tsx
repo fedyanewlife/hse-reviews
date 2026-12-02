@@ -155,7 +155,7 @@ export function ReviewForm({
         </section>
         <section className={styles.section} aria-labelledby="ratings-heading">
           <div className={styles.ratingsHeading}>
-            <h2 id="ratings-heading">Оцените по четырём критериям</h2>
+            <h2 id="ratings-heading">Оцените майнор по четырём критериям</h2>
             <p id="criteria-scale">1 — минимум, 5 — максимум</p>
           </div>
           <div className={styles.criteriaGrid}>
@@ -194,20 +194,19 @@ export function ReviewForm({
           data-field="experience"
         >
           <h2 id="experience-heading">Расскажите подробнее</h2>
-          <textarea
-            name="experience"
-            aria-labelledby="experience-heading"
-            aria-describedby={`experience-count${tried && errors.experience ? ' experience-error' : ''}`}
-            aria-invalid={tried && !!errors.experience}
-            value={draft.experience}
-            onChange={(event) => update({ experience: event.target.value })}
-            maxLength={TEXT_LIMIT}
-            rows={6}
-            placeholder="Что понравилось в занятиях и что можно улучшить?"
-          />
-          <p className={styles.counter} id="experience-count">
-            {draft.experience.length} / {TEXT_LIMIT}
-          </p>
+          <div className={styles.growingText} data-value={draft.experience}>
+            <textarea
+              name="experience"
+              aria-labelledby="experience-heading"
+              aria-describedby={tried && errors.experience ? 'experience-error' : undefined}
+              aria-invalid={tried && !!errors.experience}
+              value={draft.experience}
+              onChange={(event) => update({ experience: event.target.value })}
+              maxLength={TEXT_LIMIT}
+              rows={2}
+              placeholder="Что понравилось в занятиях и что можно улучшить?"
+            />
+          </div>
           {tried && errors.experience && (
             <p className={styles.fieldError} id="experience-error">
               {errors.experience}
@@ -216,20 +215,19 @@ export function ReviewForm({
         </section>
         <section className={styles.section} aria-labelledby="advice-heading" data-field="advice">
           <h2 id="advice-heading">Что бы вы хотели знать перед выбором, но не знали?</h2>
-          <textarea
-            name="advice"
-            aria-labelledby="advice-heading"
-            aria-describedby={`advice-count${tried && errors.advice ? ' advice-error' : ''}`}
-            aria-invalid={tried && !!errors.advice}
-            value={draft.advice}
-            onChange={(event) => update({ advice: event.target.value })}
-            maxLength={TEXT_LIMIT}
-            rows={4}
-            placeholder="Например, на семинарах важна активность"
-          />
-          <p className={styles.counter} id="advice-count">
-            {draft.advice.length} / {TEXT_LIMIT}
-          </p>
+          <div className={styles.growingText} data-value={draft.advice}>
+            <textarea
+              name="advice"
+              aria-labelledby="advice-heading"
+              aria-describedby={tried && errors.advice ? 'advice-error' : undefined}
+              aria-invalid={tried && !!errors.advice}
+              value={draft.advice}
+              onChange={(event) => update({ advice: event.target.value })}
+              maxLength={TEXT_LIMIT}
+              rows={2}
+              placeholder="Например, на семинарах важна активность"
+            />
+          </div>
           {tried && errors.advice && (
             <p className={styles.fieldError} id="advice-error">
               {errors.advice}

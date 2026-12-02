@@ -1,8 +1,10 @@
+import { reviewSummary } from '../discipline/disciplineModel';
 import type { CatalogRepository } from './catalogRepository';
 import type { CatalogFilters, Discipline } from './catalogTypes';
 
 export const PAGE_SIZE = 6;
 const REVIEW_REQUEST_BATCH_SIZE = 6;
+const CATALOG_RATING_WEIGHT = 5;
 
 export const DEFAULT_CATALOG_FILTERS: CatalogFilters = {
   query: '',
@@ -11,8 +13,28 @@ export const DEFAULT_CATALOG_FILTERS: CatalogFilters = {
 
 const normalize = (value: string) => value.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е').trim();
 
+function catalogAverageRating(items: readonly Discipline[]) {
+  let scoreSum = 0;
+  let reviewCount = 0;
+  for (const item of items) {
+    if (item.rating === null || item.reviewCount === null) continue;
+    scoreSum += item.rating * item.reviewCount;
+    reviewCount += item.reviewCount;
+  }
+  return reviewCount > 0 ? scoreSum / reviewCount : null;
+}
+
+function weightedRating(item: Discipline, catalogAverage: number | null) {
+  if (item.rating === null || !item.reviewCount || catalogAverage === null) return -1;
+  return (
+    (item.rating * item.reviewCount + catalogAverage * CATALOG_RATING_WEIGHT) /
+    (item.reviewCount + CATALOG_RATING_WEIGHT)
+  );
+}
+
 export function selectDisciplines(items: readonly Discipline[], filters: CatalogFilters) {
   const words = normalize(filters.query).split(/\s+/).filter(Boolean);
+  const catalogAverage = filters.sort === 'rating' ? catalogAverageRating(items) : null;
   return items
     .filter((item) => {
       const text = normalize(`${item.title} ${item.faculty} ${item.facultyLabel ?? ''}`);
@@ -21,33 +43,39 @@ export function selectDisciplines(items: readonly Discipline[], filters: Catalog
     .sort((a, b) => {
       const tie = a.title.localeCompare(b.title, 'ru');
       if (filters.sort === 'reviews') return (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || tie;
-      if (filters.sort === 'rating') return (b.rating ?? -1) - (a.rating ?? -1) || tie;
+      if (filters.sort === 'rating')
+        return weightedRating(b, catalogAverage) - weightedRating(a, catalogAverage) || tie;
       return tie;
     });
 }
 
-export async function countCatalogReviews(
+export async function loadCatalogRatings(
   items: readonly Discipline[],
   loadReviews: CatalogRepository['getDisciplineReviews'],
   signal: AbortSignal,
 ) {
-  let total = 0;
-  const missingCounts: string[] = [];
-  for (const { id, reviewCount } of items) {
-    if (reviewCount === null) missingCounts.push(id);
-    else total += reviewCount;
-  }
+  const missing = items.filter(
+    ({ rating, reviewCount }) => reviewCount === null || (reviewCount > 0 && rating === null),
+  );
+  if (!missing.length) return items;
 
-  for (let offset = 0; offset < missingCounts.length; offset += REVIEW_REQUEST_BATCH_SIZE) {
+  const loaded = new Map<string, Discipline>();
+  for (let offset = 0; offset < missing.length; offset += REVIEW_REQUEST_BATCH_SIZE) {
     signal.throwIfAborted();
     const batch = await Promise.all(
-      missingCounts
-        .slice(offset, offset + REVIEW_REQUEST_BATCH_SIZE)
-        .map((id) => loadReviews(id, signal)),
+      missing.slice(offset, offset + REVIEW_REQUEST_BATCH_SIZE).map(async (item) => {
+        const { items: reviews } = await loadReviews(item.id, signal);
+        const summary = reviewSummary(reviews);
+        return {
+          ...item,
+          rating: item.rating ?? summary.averages.recommendation,
+          reviewCount: item.reviewCount ?? summary.count,
+        };
+      }),
     );
-    for (const { items: reviews } of batch) total += reviews.length;
+    for (const item of batch) loaded.set(item.id, item);
   }
-  return total;
+  return items.map((item) => loaded.get(item.id) ?? item);
 }
 
 export function minorCount(count: number) {

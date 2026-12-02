@@ -19,13 +19,13 @@ import {
 } from './catalogModel';
 import type { CatalogFilters } from './catalogTypes';
 import { useCatalog } from './useCatalog';
-import { useCatalogReviewTotal } from './useCatalogReviewTotal';
+import { useCatalogRatings } from './useCatalogRatings';
 import styles from './CatalogPage.module.css';
 
 export function CatalogPage() {
   const preview = isDemoCatalog ? new URLSearchParams(window.location.search).get('state') : null;
-  const { items, status, error: catalogError, retry } = useCatalog(preview);
-  const totalReviews = useCatalogReviewTotal(status === 'ready' ? items : null);
+  const { items: catalogItems, status, error: catalogError, retry } = useCatalog(preview);
+  const items = useCatalogRatings(catalogItems);
   useEffect(() => {
     document.title = 'Майноры — ОтзоВышка';
   }, []);
@@ -65,6 +65,9 @@ export function CatalogPage() {
 
   const filtered = selectDisciplines(items, filters);
   const visible = filtered.slice(0, visibleCount);
+  const totalReviews = items.some((item) => item.reviewCount === null)
+    ? null
+    : items.reduce((total, item) => total + (item.reviewCount ?? 0), 0);
 
   function updateFilters(update: Partial<CatalogFilters>) {
     setFilters((current) => ({ ...current, ...update }));

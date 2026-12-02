@@ -56,7 +56,7 @@ test('form requires a known minor, completion, five integer ratings and explicit
   const draft = validDraft();
   assert.deepEqual(model.validateReviewDraft(draft, items, options()), {});
   assert.equal(model.completedAnswers(draft, items, options()), 8);
-  for (const bad of [0, 6, 2.5, NaN])
+  for (const bad of [undefined, 0, 6, 2.5, NaN])
     assert.ok(
       model.validateReviewDraft(
         { ...draft, ratings: { ...ratings, interest: bad } },
@@ -182,6 +182,13 @@ test('form uses native keyboard radios, labelled optional text fields and an exp
   assert.match(html, /Что бы вы хотели знать перед выбором, но не знали\?/);
   assert.match(html, /name="experience"/);
   assert.match(html, /name="advice"/);
+  const textareas = html.match(/<textarea\b[^>]*>/g) ?? [];
+  assert.equal(textareas.length, 2);
+  for (const textarea of textareas) {
+    assert.match(textarea, /rows="2"/);
+    assert.match(textarea, /maxLength="4000"/i);
+  }
+  assert.doesNotMatch(html, /experience-count|advice-count|0\s*\/\s*4000/);
   assert.doesNotMatch(
     html,
     /Эта оценка влияет на рейтинг майнора|Необязательно|recommendation-note/,
