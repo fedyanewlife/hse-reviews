@@ -68,6 +68,9 @@ func (h *Handler) CreateReview(ctx context.Context, in *CreateReviewRequest) (*C
 	if !ok {
 		return nil, huma.Error401Unauthorized("Необходима авторизация")
 	}
+	if user.Role != auth.RoleStudent {
+		return nil, huma.Error403Forbidden("Оставлять отзывы могут только студенты")
+	}
 
 	request := in.Body
 	if request.CompletionYear != nil && *request.CompletionYear > time.Now().Year() {

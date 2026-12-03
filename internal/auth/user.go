@@ -1,6 +1,9 @@
 package auth
 
-const RoleAdmin = "admin"
+const (
+	RoleStudent = "student"
+	RoleAdmin   = "admin"
+)
 
 type User struct {
 	ID   int32
