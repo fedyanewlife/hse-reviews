@@ -48,25 +48,44 @@ func (p *Postgres) Pool() *pgxpool.Pool {
 	return p.pool
 }
 
-func (p *Postgres) UpsertUser(ctx context.Context, issuer, subject string) (int32, error) {
+func (p *Postgres) GetOrCreateOIDCUser(ctx context.Context, issuer, subject string) (int32, error) {
+	// TODO: migrate to PostgreSQL 19: ON CONFLICT DO SELECT.
 	const query = `
 		INSERT INTO users (issuer, subject)
 		VALUES ($1, $2)
 		ON CONFLICT (issuer, subject)
-		DO UPDATE SET last_login_at = NOW()
+		DO UPDATE SET subject = users.subject
 		RETURNING id`
 
 	var id int32
 	if err := p.pool.QueryRow(ctx, query, issuer, subject).Scan(&id); err != nil {
-		return 0, fmt.Errorf("upsert user: %w", err)
+		return 0, fmt.Errorf("get or create OIDC user: %w", err)
 	}
 	return id, nil
 }
 
+func (p *Postgres) FindUserPassword(ctx context.Context, login string) (*auth.UserPassword, error) {
+	const query = `SELECT id, password_hash FROM users WHERE login = $1`
+
+	var userPassword auth.UserPassword
+	if err := p.pool.QueryRow(ctx, query, login).Scan(&userPassword.UserID, &userPassword.PasswordHash); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("find user password: %w", err)
+	}
+	return &userPassword, nil
+}
+
 func (p *Postgres) CreateSession(ctx context.Context, userID int32, tokenHash [32]byte, expiresAt time.Time) error {
 	const query = `
-		INSERT INTO sessions (session_token_hash, user_id, expires_at)
-		VALUES ($1, $2, $3)`
+		WITH new_session AS (
+			INSERT INTO sessions (session_token_hash, user_id, expires_at)
+			VALUES ($1, $2, $3)
+			RETURNING user_id
+		)
+		UPDATE users SET last_login_at = NOW()
+		FROM new_session WHERE users.id = new_session.user_id`
 
 	if _, err := p.pool.Exec(ctx, query, tokenHash[:], userID, expiresAt); err != nil {
 		return fmt.Errorf("create session: %w", err)

@@ -14,7 +14,8 @@ import (
 )
 
 type AuthStore interface {
-	UpsertUser(ctx context.Context, issuer, subject string) (int32, error)
+	GetOrCreateOIDCUser(ctx context.Context, issuer, subject string) (int32, error)
+	FindUserPassword(ctx context.Context, login string) (*UserPassword, error)
 	CreateSession(ctx context.Context, userID int32, tokenHash [32]byte, expiresAt time.Time) error
 	FindUserIDBySessionHash(ctx context.Context, tokenHash [32]byte) (int32, error)
 	DeleteSession(ctx context.Context, tokenHash [32]byte) error

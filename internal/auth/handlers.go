@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/oauth2"
 )
 
@@ -98,7 +99,7 @@ func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*Callback
 		return nil, callbackError(http.StatusBadGateway, "authentication failed")
 	}
 
-	userID, err := p.authStore.UpsertUser(ctx, token.Issuer, token.Subject)
+	userID, err := p.authStore.GetOrCreateOIDCUser(ctx, token.Issuer, token.Subject)
 	if err != nil {
 		return nil, callbackError(http.StatusInternalServerError, "failed to save user")
 	}
@@ -140,4 +141,47 @@ func randomValue() string {
 	value := make([]byte, 32)
 	rand.Read(value)
 	return base64.URLEncoding.EncodeToString(value)
+}
+
+type UserPassword struct {
+	UserID       int32
+	PasswordHash string
+}
+
+type LoginWithPasswordRequest struct {
+	Body struct {
+		Login    string `json:"login" minLength:"1"`
+		Password string `json:"password" minLength:"1" format:"password" writeOnly:"true"`
+	}
+}
+
+type LoginWithPasswordResponse struct {
+	SetCookie http.Cookie `header:"Set-Cookie"`
+}
+
+func (p *Provider) LoginWithPassword(ctx context.Context, in *LoginWithPasswordRequest) (*LoginWithPasswordResponse, error) {
+	if len(in.Body.Password) > 72 {
+		return nil, huma.Error401Unauthorized("invalid login or password")
+	}
+
+	userPassword, err := p.authStore.FindUserPassword(ctx, in.Body.Login)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to find user password")
+	}
+	if userPassword == nil {
+		_, _ = bcrypt.GenerateFromPassword([]byte(in.Body.Password), bcrypt.DefaultCost)
+		return nil, huma.Error401Unauthorized("invalid login or password")
+	}
+	if bcrypt.CompareHashAndPassword([]byte(userPassword.PasswordHash), []byte(in.Body.Password)) != nil {
+		return nil, huma.Error401Unauthorized("invalid login or password")
+	}
+
+	sessionToken := randomValue()
+	sessionTokenHash := sha256.Sum256([]byte(sessionToken))
+	expiresAt := time.Now().Add(sessionCookieTTL)
+	if err := p.authStore.CreateSession(ctx, userPassword.UserID, sessionTokenHash, expiresAt); err != nil {
+		return nil, huma.Error500InternalServerError("failed to create session")
+	}
+
+	return &LoginWithPasswordResponse{SetCookie: p.sessionCookie(sessionToken)}, nil
 }
