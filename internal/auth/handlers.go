@@ -138,11 +138,6 @@ func randomValue() string {
 	return base64.URLEncoding.EncodeToString(value)
 }
 
-type UserPassword struct {
-	UserID       int32
-	PasswordHash string
-}
-
 type LoginWithPasswordRequest struct {
 	Body struct {
 		Login    string `json:"login" minLength:"1"`

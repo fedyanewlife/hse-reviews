@@ -93,21 +93,21 @@ func (p *Postgres) CreateSession(ctx context.Context, userID int32, tokenHash [3
 	return nil
 }
 
-func (p *Postgres) FindUserIDBySessionHash(ctx context.Context, tokenHash [32]byte) (int32, error) {
+func (p *Postgres) FindUserBySessionHash(ctx context.Context, tokenHash [32]byte) (auth.User, error) {
 	const query = `
-		SELECT user_id
+		SELECT users.id, users.role
 		FROM sessions
-		WHERE session_token_hash = $1
-		  AND expires_at > NOW()`
+		JOIN users ON users.id = sessions.user_id
+		WHERE sessions.session_token_hash = $1 AND sessions.expires_at > NOW()`
 
-	var userID int32
-	if err := p.pool.QueryRow(ctx, query, tokenHash[:]).Scan(&userID); err != nil {
+	var user auth.User
+	if err := p.pool.QueryRow(ctx, query, tokenHash[:]).Scan(&user.ID, &user.Role); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return 0, auth.ErrSessionNotFound
+			return auth.User{}, auth.ErrSessionNotFound
 		}
-		return 0, fmt.Errorf("find session user: %w", err)
+		return auth.User{}, fmt.Errorf("find session user: %w", err)
 	}
-	return userID, nil
+	return user, nil
 }
 
 func (p *Postgres) DeleteSession(ctx context.Context, tokenHash [32]byte) error {

@@ -1,0 +1,11 @@
+package auth
+
+type User struct {
+	ID   int32
+	Role string
+}
+
+type UserPassword struct {
+	UserID       int32
+	PasswordHash string
+}

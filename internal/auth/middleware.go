@@ -12,7 +12,7 @@ import (
 
 var ErrSessionNotFound = errors.New("session not found")
 
-type userIDContextKey struct{}
+type userContextKey struct{}
 
 func (p *Provider) RequireSession(api huma.API) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
@@ -23,7 +23,7 @@ func (p *Provider) RequireSession(api huma.API) func(huma.Context, func(huma.Con
 		}
 
 		tokenHash := sha256.Sum256([]byte(cookie.Value))
-		userID, err := p.authStore.FindUserIDBySessionHash(ctx.Context(), tokenHash)
+		user, err := p.authStore.FindUserBySessionHash(ctx.Context(), tokenHash)
 		if err != nil {
 			if errors.Is(err, ErrSessionNotFound) {
 				_, w := humago.Unwrap(ctx)
@@ -35,11 +35,11 @@ func (p *Provider) RequireSession(api huma.API) func(huma.Context, func(huma.Con
 			return
 		}
 
-		next(huma.WithValue(ctx, userIDContextKey{}, userID))
+		next(huma.WithValue(ctx, userContextKey{}, user))
 	}
 }
 
-func UserIDFromContext(ctx context.Context) (int32, bool) {
-	userID, ok := ctx.Value(userIDContextKey{}).(int32)
-	return userID, ok
+func UserFrom(ctx context.Context) (User, bool) {
+	user, ok := ctx.Value(userContextKey{}).(User)
+	return user, ok
 }
