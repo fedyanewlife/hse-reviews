@@ -1,5 +1,7 @@
 package auth
 
+const RoleAdmin = "admin"
+
 type User struct {
 	ID   int32
 	Role string
