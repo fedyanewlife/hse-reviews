@@ -3,11 +3,9 @@ package auth
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"net/http"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"golang.org/x/crypto/bcrypt"
@@ -104,14 +102,12 @@ func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*Callback
 		return nil, callbackError(http.StatusInternalServerError, "failed to save user")
 	}
 
-	sessionToken := randomValue()
-	sessionTokenHash := sha256.Sum256([]byte(sessionToken))
-	expiresAt := time.Now().Add(sessionCookieTTL)
-	if err := p.authStore.CreateSession(ctx, userID, sessionTokenHash, expiresAt); err != nil {
+	cookie, err := p.createSession(ctx, userID)
+	if err != nil {
 		return nil, callbackError(http.StatusInternalServerError, "failed to create session")
 	}
 
-	resp := &CallbackResponse{SetCookies: append(expiredCookies, p.sessionCookie(sessionToken))}
+	resp := &CallbackResponse{SetCookies: append(expiredCookies, cookie)}
 	resp.Body.Status = "ok"
 	resp.Body.Issuer = token.Issuer
 	resp.Body.Subject = token.Subject
@@ -128,8 +124,7 @@ type LogoutResponse struct {
 
 func (p *Provider) Logout(ctx context.Context, in *LogoutRequest) (*LogoutResponse, error) {
 	if in.Session != "" {
-		tokenHash := sha256.Sum256([]byte(in.Session))
-		if err := p.authStore.DeleteSession(ctx, tokenHash); err != nil {
+		if err := p.deleteSession(ctx, in.Session); err != nil {
 			return nil, huma.Error500InternalServerError("failed to delete session")
 		}
 	}
@@ -176,12 +171,10 @@ func (p *Provider) LoginWithPassword(ctx context.Context, in *LoginWithPasswordR
 		return nil, huma.Error401Unauthorized("invalid login or password")
 	}
 
-	sessionToken := randomValue()
-	sessionTokenHash := sha256.Sum256([]byte(sessionToken))
-	expiresAt := time.Now().Add(sessionCookieTTL)
-	if err := p.authStore.CreateSession(ctx, userPassword.UserID, sessionTokenHash, expiresAt); err != nil {
+	cookie, err := p.createSession(ctx, userPassword.UserID)
+	if err != nil {
 		return nil, huma.Error500InternalServerError("failed to create session")
 	}
 
-	return &LoginWithPasswordResponse{SetCookie: p.sessionCookie(sessionToken)}, nil
+	return &LoginWithPasswordResponse{SetCookie: cookie}, nil
 }
