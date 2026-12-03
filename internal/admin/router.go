@@ -12,4 +12,5 @@ func RegisterRoutes(api huma.API, db *repository.Postgres) {
 	h := NewHandler(db.Pool())
 
 	huma.Get(grp, "/reviews", h.GetReviews)
+	huma.Patch(grp, "/reviews/{id}", h.UpdateReviewStatus)
 }
