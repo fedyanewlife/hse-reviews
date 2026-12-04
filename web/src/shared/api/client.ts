@@ -15,7 +15,7 @@ export class ApiContractError extends Error {
   }
 }
 
-export type ApiOptions = { baseUrl?: string; fetcher?: typeof fetch };
+export type ApiOptions = { baseUrl?: string; fetcher?: typeof fetch; onUnauthorized?: () => void };
 
 export class CatalogStorageError extends Error {
   constructor() {
@@ -26,7 +26,11 @@ export class CatalogStorageError extends Error {
   }
 }
 
-export function createJsonClient({ baseUrl = '', fetcher = fetch }: ApiOptions = {}) {
+export function createJsonClient({
+  baseUrl = '',
+  fetcher = fetch,
+  onUnauthorized,
+}: ApiOptions = {}) {
   const base = baseUrl.replace(/\/$/, '');
   return async function request(path: string, init: RequestInit = {}): Promise<unknown> {
     const headers = new Headers(init.headers);
@@ -38,6 +42,7 @@ export function createJsonClient({ baseUrl = '', fetcher = fetch }: ApiOptions =
       credentials: 'include',
       cache: 'no-store',
     });
+    if (response.status === 401 && !init.signal?.aborted) onUnauthorized?.();
     const text = response.status === 204 ? '' : await response.text();
     let body: unknown;
     try {

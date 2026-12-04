@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isUnauthorized } from '../../shared/api/client';
 import { catalogRepository } from './catalogRepository';
 import type { DisciplineReviews } from '../discipline/disciplineTypes';
 
@@ -27,7 +28,9 @@ export function useDisciplineReviews(id: string | null) {
         if (!controller.signal.aborted) setState({ id, status: 'ready', ...reviews, error: null });
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ id, status: 'error', ...emptyReviews, error });
+        if (!controller.signal.aborted && !isUnauthorized(error)) {
+          setState({ id, status: 'error', ...emptyReviews, error });
+        }
       });
     return () => controller.abort();
   }, [id, attempt]);

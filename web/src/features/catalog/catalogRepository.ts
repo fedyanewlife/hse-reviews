@@ -1,3 +1,4 @@
+import { LOGIN_PATH } from '../../routes';
 import type { Discipline, ReviewExcerpt, ReviewInput, ReviewStatus } from './catalogTypes';
 import { createApiCatalogRepository } from './catalogApi';
 import type { DisciplineReviews } from '../discipline/disciplineTypes';
@@ -36,4 +37,7 @@ export const catalogRepository: CatalogRepository = isDemoCatalog
       createReview: async (input) => (await demo()).createReview(input),
       logout: async () => (await demo()).logout(),
     }
-  : createApiCatalogRepository({ baseUrl: import.meta.env.VITE_API_BASE_URL });
+  : createApiCatalogRepository({
+      baseUrl: import.meta.env.VITE_API_BASE_URL,
+      onUnauthorized: () => window.location.replace(LOGIN_PATH),
+    });

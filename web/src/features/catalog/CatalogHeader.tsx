@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { LogOut, Sun } from 'lucide-react';
 import darkModeIcon from '../../assets/dark-mode.png';
 import { IconButton } from '../../components/ui/IconButton';
-import { errorMessage } from '../../shared/api/client';
+import { CATALOG_PATH, LOGIN_PATH } from '../../routes';
+import { errorMessage, isUnauthorized } from '../../shared/api/client';
 import { canAccessModeration } from '../moderation/moderationAccess';
 import { useTheme } from '../theme/useTheme';
 import { catalogRepository, isDemoCatalog } from './catalogRepository';
@@ -31,20 +32,20 @@ export function CatalogHeader({
           /* Logout also works when browser storage is unavailable. */
         }
       }
-      window.location.assign('/');
+      window.location.replace(LOGIN_PATH);
     } catch (error) {
-      onError(errorMessage(error));
+      if (!isUnauthorized(error)) onError(errorMessage(error));
       setLoggingOut(false);
     }
   }
   return (
     <header className={styles.header}>
-      <a href="/catalog" className={styles.wordmark}>
+      <a href={CATALOG_PATH} className={styles.wordmark}>
         ОтзоВышка
       </a>
       <nav className={styles.nav} aria-label="Основная навигация">
         <a
-          href="/catalog"
+          href={CATALOG_PATH}
           className={styles.navItem}
           aria-current={activePage === 'catalog' ? 'page' : undefined}
         >

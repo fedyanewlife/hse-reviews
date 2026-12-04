@@ -8,7 +8,9 @@ type CatalogData = {
   error: unknown;
 };
 
-export function useCatalog(preview: string | null) {
+export type CatalogState = CatalogData & { retry: () => void };
+
+export function useCatalog(preview: string | null): CatalogState {
   const [data, setData] = useState<CatalogData>({ status: 'loading', items: [], error: null });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
