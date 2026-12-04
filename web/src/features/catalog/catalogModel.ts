@@ -4,7 +4,6 @@ import type { CatalogFilters, Discipline } from './catalogTypes';
 
 export const PAGE_SIZE = 6;
 const REVIEW_REQUEST_BATCH_SIZE = 6;
-const CATALOG_RATING_WEIGHT = 5;
 
 export const DEFAULT_CATALOG_FILTERS: CatalogFilters = {
   query: '',
@@ -13,28 +12,8 @@ export const DEFAULT_CATALOG_FILTERS: CatalogFilters = {
 
 const normalize = (value: string) => value.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е').trim();
 
-function catalogAverageRating(items: readonly Discipline[]) {
-  let scoreSum = 0;
-  let reviewCount = 0;
-  for (const item of items) {
-    if (item.rating === null || item.reviewCount === null) continue;
-    scoreSum += item.rating * item.reviewCount;
-    reviewCount += item.reviewCount;
-  }
-  return reviewCount > 0 ? scoreSum / reviewCount : null;
-}
-
-function weightedRating(item: Discipline, catalogAverage: number | null) {
-  if (item.rating === null || !item.reviewCount || catalogAverage === null) return -1;
-  return (
-    (item.rating * item.reviewCount + catalogAverage * CATALOG_RATING_WEIGHT) /
-    (item.reviewCount + CATALOG_RATING_WEIGHT)
-  );
-}
-
 export function selectDisciplines(items: readonly Discipline[], filters: CatalogFilters) {
   const words = normalize(filters.query).split(/\s+/).filter(Boolean);
-  const catalogAverage = filters.sort === 'rating' ? catalogAverageRating(items) : null;
   return items
     .filter((item) => {
       const text = normalize(`${item.title} ${item.faculty} ${item.facultyLabel ?? ''}`);
@@ -43,8 +22,7 @@ export function selectDisciplines(items: readonly Discipline[], filters: Catalog
     .sort((a, b) => {
       const tie = a.title.localeCompare(b.title, 'ru');
       if (filters.sort === 'reviews') return (b.reviewCount ?? 0) - (a.reviewCount ?? 0) || tie;
-      if (filters.sort === 'rating')
-        return weightedRating(b, catalogAverage) - weightedRating(a, catalogAverage) || tie;
+      if (filters.sort === 'rating') return (b.rating ?? 0) - (a.rating ?? 0) || tie;
       return tie;
     });
 }

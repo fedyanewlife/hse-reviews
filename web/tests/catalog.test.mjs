@@ -68,7 +68,7 @@ test('the catalog sort button shows the same label for every sort order', () => 
       /<button\b[^>]*aria-label="Сортировка"[^>]*>[\s\S]*?<\/button>/,
     )?.[0];
     assert.match(trigger ?? '', />Сортировка<\/span>/);
-    assert.doesNotMatch(trigger, /По алфавиту|Больше отзывов|Рейтинг с учётом числа отзывов/);
+    assert.doesNotMatch(trigger, /По алфавиту|Больше отзывов|По рейтингу/);
   }
 });
 
@@ -112,21 +112,21 @@ test('sorting does not mutate data and works on a subset', () => {
   );
 });
 
-test('rating sort uses the full catalog average and review counts while cards show the raw average', () => {
+test('rating sort uses the displayed average and puts unrated minors last', () => {
   const [base] = items;
   const catalog = [
     { ...base, id: 'one', title: 'Курс с одной оценкой', rating: 5, reviewCount: 1 },
-    { ...base, id: 'many', title: 'Курс с тридцатью оценками', rating: 4.7, reviewCount: 30 },
-    { ...base, id: 'prior', title: 'Майнор для общей статистики', rating: 3.4, reviewCount: 20 },
+    { ...base, id: 'many', title: 'Курс Б', rating: 4.7, reviewCount: 30 },
+    { ...base, id: 'same-rating', title: 'Курс А', rating: 4.7, reviewCount: null },
     { ...base, id: 'unrated', title: 'Курс без оценок', rating: null, reviewCount: 0 },
   ];
-  const sorted = model.selectDisciplines(catalog, { ...filters, query: 'курс', sort: 'rating' });
+  const sorted = model.selectDisciplines(catalog, { ...filters, sort: 'rating' });
   assert.deepEqual(
     sorted.map(({ id }) => id),
-    ['many', 'one', 'unrated'],
+    ['one', 'same-rating', 'many', 'unrated'],
   );
   const html = renderToStaticMarkup(createElement(CatalogCard, { item: sorted[0] }));
-  assert.match(html, /aria-label="Рейтинг 4,7 из 5"[^>]*>.*<\/svg>4,7<\/span>/);
+  assert.match(html, /aria-label="Рейтинг 5,0 из 5"[^>]*>.*<\/svg>5,0<\/span>/);
 });
 
 test('Russian result and review counts use the correct forms', () => {

@@ -19,7 +19,7 @@ export function CatalogSortMenu({
       options={[
         { value: 'title', label: 'По алфавиту' },
         { value: 'reviews', label: 'Больше отзывов' },
-        { value: 'rating', label: 'Рейтинг с учётом числа отзывов' },
+        { value: 'rating', label: 'По рейтингу' },
       ]}
     />
   );
