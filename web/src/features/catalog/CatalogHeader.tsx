@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { LogOut, Sun } from 'lucide-react';
 import darkModeIcon from '../../assets/dark-mode.png';
 import { IconButton } from '../../components/ui/IconButton';
-import { CATALOG_PATH, LOGIN_PATH } from '../../routes';
+import { CATALOG_PATH, LOGIN_PATH, MODERATION_PATH } from '../../routes';
 import { errorMessage, isUnauthorized } from '../../shared/api/client';
 import { canAccessModeration } from '../moderation/moderationAccess';
 import { useTheme } from '../theme/useTheme';
@@ -29,7 +29,8 @@ export function CatalogHeader({
         try {
           sessionStorage.removeItem(reviewDraftStorageKey(false));
         } catch {
-          /* Logout also works when browser storage is unavailable. */
+          window.location.replace(LOGIN_PATH);
+          return;
         }
       }
       window.location.replace(LOGIN_PATH);
@@ -51,9 +52,9 @@ export function CatalogHeader({
         >
           Каталог
         </a>
-        {canAccessModeration && (
+        {(canAccessModeration || activePage === 'moderation') && (
           <a
-            href="/moderation"
+            href={MODERATION_PATH}
             className={styles.navItem}
             aria-current={activePage === 'moderation' ? 'page' : undefined}
           >

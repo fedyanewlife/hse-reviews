@@ -1,2 +1,2 @@
-/** Эндпоинты бэкенда. Вход через ВШЭ начинается навигацией браузера. */
 export const AUTH_LOGIN_URL = '/auth/login';
+export const ADMIN_REVIEWS_URL = '/admin/reviews';
