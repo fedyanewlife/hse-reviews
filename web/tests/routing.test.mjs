@@ -145,6 +145,26 @@ test('the moderation list request preserves authentication and permission errors
   }
 });
 
+test('the moderation link requires a successful request to the admin endpoint', async () => {
+  const signal = new AbortController().signal;
+  const admin = createModerationApi({
+    fetcher: async (url, init) => {
+      assert.equal(url, '/admin/reviews?status=pending');
+      assert.equal(init.credentials, 'include');
+      assert.equal(init.signal, signal);
+      return Response.json({ items: [] });
+    },
+  });
+  assert.equal(await admin.canAccess(signal), true);
+
+  for (const status of [401, 403, 500]) {
+    const denied = createModerationApi({
+      fetcher: async () => new Response(null, { status }),
+    });
+    assert.equal(await denied.canAccess(signal), false);
+  }
+});
+
 test('moderation sends the selected decision as a PATCH to the review', async (t) => {
   for (const [status, response] of [
     ['published', new Response(null, { status: 204 })],

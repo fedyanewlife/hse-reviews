@@ -24,12 +24,19 @@ function decodeModerationList(value: unknown, status: ModerationStatus): Moderat
 
 export function createModerationApi(options: ApiOptions = {}) {
   const request = createJsonClient(options);
+  const loadReviews = (status: ModerationStatus, signal: AbortSignal) =>
+    request(`${ADMIN_REVIEWS_URL}?status=${status}`, { signal });
   return {
     async list(status: ModerationStatus, signal: AbortSignal) {
-      return decodeModerationList(
-        await request(`${ADMIN_REVIEWS_URL}?status=${status}`, { signal }),
-        status,
-      );
+      return decodeModerationList(await loadReviews(status, signal), status);
+    },
+    async canAccess(signal: AbortSignal) {
+      try {
+        await loadReviews('pending', signal);
+        return true;
+      } catch {
+        return false;
+      }
     },
     async updateStatus(id: string, status: ModerationDecision) {
       await request(`${ADMIN_REVIEWS_URL}/${encodeURIComponent(id)}`, {
