@@ -27,8 +27,24 @@ test('the catalog lives at the root and login has its own route', () => {
   assert.equal(routes.appRoute('/catalog').page, 'unknown');
   assert.equal(routes.appRoute('/home').page, 'unknown');
   assert.equal(routes.appRoute('/login').page, 'login');
-  assert.equal(routes.appRoute('/moderation').page, 'moderation');
   assert.deepEqual(routes.appRoute('/disciplines/42'), { page: 'discipline', id: '42' });
+});
+
+test('the admin page is a frontend route and the review endpoints use the backend proxy', () => {
+  assert.equal(routes.MODERATION_PATH, '/admin');
+  assert.equal(routes.appRoute('/admin').page, 'moderation');
+  assert.equal(routes.appRoute('/moderation').page, 'unknown');
+
+  const contexts = Object.keys(server.config.server.proxy ?? {});
+  const isProxied = (url) =>
+    contexts.some((context) =>
+      context.startsWith('^') ? new RegExp(context).test(url) : url.startsWith(context),
+    );
+
+  assert.equal(isProxied('/admin'), false);
+  assert.equal(isProxied('/admin/'), false);
+  assert.equal(isProxied('/admin/reviews?status=pending'), true);
+  assert.equal(isProxied('/admin/reviews/8'), true);
 });
 
 test('a protected catalog request with no session redirects directly to login', async (t) => {

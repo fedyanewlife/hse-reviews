@@ -1,6 +1,6 @@
 export const CATALOG_PATH = '/';
 export const LOGIN_PATH = '/login';
-export const MODERATION_PATH = '/moderation';
+export const MODERATION_PATH = '/admin';
 
 export function appRoute(pathname: string) {
   const path = pathname.replace(/\/+$/, '') || CATALOG_PATH;

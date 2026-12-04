@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: {
-        '/admin': backendUrl,
+        '^/admin/reviews(?:[/?]|$)': backendUrl,
         '/auth': backendUrl,
         '/me': backendUrl,
         '/health': backendUrl,
