@@ -86,7 +86,7 @@ export function ReviewForm({
         /* Successful submission does not depend on draft cleanup. */
       }
     } catch (error) {
-      setFailure(error);
+      if (!isUnauthorized(error)) setFailure(error);
     } finally {
       submitting.current = false;
       setPending(false);
@@ -261,11 +261,6 @@ export function ReviewForm({
         <div className={styles.failure} role="alert">
           <p>{errorMessage(failure)}</p>
           <p>Ваши ответы остались в форме.</p>
-          {isUnauthorized(failure) ? (
-            <Button href="/" variant="secondary">
-              Войти
-            </Button>
-          ) : null}
         </div>
       )}
       <div className={styles.submitBar}>

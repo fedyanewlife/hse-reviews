@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { ChevronDown, ChevronUp, Sun } from 'lucide-react';
 import darkModeIcon from '../../assets/dark-mode.png';
 import hseMarkForDark from '../../assets/hse-dark.png';
@@ -23,6 +23,10 @@ export function LoginPage() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const showShowcase = isDemoCatalog && isDesktop;
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    document.title = 'Вход — ОтзоВышка';
+  }, []);
 
   return (
     <div className={cx(styles.page, showShowcase && styles.withShowcase)}>

@@ -4,8 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { SearchField } from '../../components/ui/SearchField';
 import { cx } from '../../lib/cx';
-import { errorMessage, isUnauthorized } from '../../shared/api/client';
-import { isDemoCatalog } from './catalogRepository';
+import { errorMessage } from '../../shared/api/client';
 import { CatalogHeader } from './CatalogHeader';
 import { CatalogCard, CatalogSkeleton } from './CatalogCard';
 import { CatalogSortMenu } from './CatalogSortMenu';
@@ -18,13 +17,18 @@ import {
   selectDisciplines,
 } from './catalogModel';
 import type { CatalogFilters } from './catalogTypes';
-import { useCatalog } from './useCatalog';
+import type { CatalogState } from './useCatalog';
 import { useCatalogRatings } from './useCatalogRatings';
 import styles from './CatalogPage.module.css';
 
-export function CatalogPage() {
-  const preview = isDemoCatalog ? new URLSearchParams(window.location.search).get('state') : null;
-  const { items: catalogItems, status, error: catalogError, retry } = useCatalog(preview);
+export function CatalogPage({
+  catalog,
+  preview,
+}: {
+  catalog: CatalogState;
+  preview: string | null;
+}) {
+  const { items: catalogItems, status, error: catalogError, retry } = catalog;
   const items = useCatalogRatings(catalogItems);
   useEffect(() => {
     document.title = 'Майноры — ОтзоВышка';
@@ -147,19 +151,11 @@ export function CatalogPage() {
             </>
           ) : status === 'error' ? (
             <div className={styles.empty}>
-              <h2>
-                {isUnauthorized(catalogError) ? 'Войдите в аккаунт' : 'Не удалось загрузить список'}
-              </h2>
+              <h2>Не удалось загрузить список</h2>
               <p>{errorMessage(catalogError)}</p>
-              {isUnauthorized(catalogError) ? (
-                <Button href="/" variant="secondary">
-                  На страницу входа
-                </Button>
-              ) : (
-                <Button variant="secondary" onClick={retry}>
-                  Повторить загрузку
-                </Button>
-              )}
+              <Button variant="secondary" onClick={retry}>
+                Повторить загрузку
+              </Button>
             </div>
           ) : visible.length ? (
             <ul className={styles.grid}>

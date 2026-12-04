@@ -1,15 +1,6 @@
 import { DEMO_DISCIPLINES } from '../catalog/catalogDemo';
 import { demoPublishedReviews } from '../discipline/disciplineDemo';
-import type { PublishedReview } from '../discipline/disciplineTypes';
-
-export type ModerationStatus = 'pending' | 'published' | 'rejected';
-
-export type ModerationReview = Omit<PublishedReview, 'createdAt'> & {
-  createdAt: string;
-  minorTitle: string;
-  faculty: string;
-  status: ModerationStatus;
-};
+import type { ModerationReview, ModerationStatus } from './moderationTypes';
 
 const examples: readonly [
   id: string,

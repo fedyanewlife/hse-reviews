@@ -127,8 +127,13 @@ test('a requested new minor does not receive another minor’s draft', () => {
   assert.equal(changed.experience, '');
 });
 
-test('API submission sends the documented completion extension with the existing five ratings', async () => {
-  for (const completion of ['year:2026', 'earlier', 'studying']) {
+test('API submission sends only the completion year for each completion choice', async () => {
+  const cases = [
+    { completion: 'year:2026', expectedYear: 2026 },
+    { completion: 'earlier', expectedYear: null },
+    { completion: 'studying', expectedYear: null },
+  ];
+  for (const { completion, expectedYear } of cases) {
     const input = model.reviewInput({ ...validDraft(), completion });
     const repository = api.createApiCatalogRepository({
       fetcher: async (url, init) => {
@@ -137,8 +142,8 @@ test('API submission sends the documented completion extension with the existing
         assert.equal(init.credentials, 'include');
         const payload = JSON.parse(init.body);
         assert.equal(payload.minor_id, 42);
-        assert.equal(payload.completion_status, input.completionStatus);
-        assert.equal(payload.completion_year, input.completionYear);
+        assert.equal(Object.hasOwn(payload, 'completion_status'), false);
+        assert.equal(payload.completion_year, expectedYear, completion);
         assert.equal(payload.recommendation_rating, 5);
         assert.equal(payload.workload_rating, 4);
         assert.equal(payload.consent, undefined);

@@ -3,10 +3,11 @@ import { ArrowDown, Pencil, Star } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
 import { SelectMenu } from '../../components/ui/SelectMenu';
+import { CATALOG_PATH } from '../../routes';
 import { errorMessage } from '../../shared/api/client';
 import { CatalogHeader } from '../catalog/CatalogHeader';
 import { reviewCount } from '../catalog/catalogModel';
-import { useCatalog } from '../catalog/useCatalog';
+import type { CatalogState } from '../catalog/useCatalog';
 import { useDisciplineReviews } from '../catalog/useDisciplineReviews';
 import { reviewSummary, sortReviews } from './disciplineModel';
 import { DisciplineRatings } from './DisciplineRatings';
@@ -15,8 +16,13 @@ import type { ReviewSort } from './disciplineTypes';
 import styles from './DisciplinePage.module.css';
 import { reviewFormHref } from '../review-form/reviewFormModel';
 
-export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
-  const catalog = useCatalog(null);
+export function DisciplinePage({
+  disciplineId,
+  catalog,
+}: {
+  disciplineId: string;
+  catalog: CatalogState;
+}) {
   const item = catalog.items.find((value) => value.id === disciplineId);
   const data = useDisciplineReviews(item?.id ?? null);
   const [notice, setNotice] = useState('');
@@ -62,7 +68,7 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
       <CatalogHeader onError={setNotice} />
       <main className={styles.main} id="main-content">
         <nav className={styles.breadcrumb} aria-label="Хлебные крошки">
-          <a href="/catalog">Каталог</a>
+          <a href={CATALOG_PATH}>Каталог</a>
         </nav>
         {notice && (
           <p className={styles.notice} role="status">
@@ -86,7 +92,7 @@ export function DisciplinePage({ disciplineId }: { disciplineId: string }) {
           <section className={styles.state}>
             <h1>Такого майнора не нашлось</h1>
             <p>Возможно, ссылка устарела. Найдите нужный майнор в каталоге.</p>
-            <Button href="/catalog">Перейти в каталог</Button>
+            <Button href={CATALOG_PATH}>Перейти в каталог</Button>
           </section>
         ) : (
           <>
