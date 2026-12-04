@@ -29,15 +29,20 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.4
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?Set KC_BOOTSTRAP_ADMIN_PASSWORD in .env}
       KC_HOSTNAME: http://localhost:8081
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:?Set KEYCLOAK_REALM in .env}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:?Set KEYCLOAK_CLIENT_ID in .env}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in .env}
+      OAUTH_REDIRECT_URL: ${OAUTH_REDIRECT_URL:?Set OAUTH_REDIRECT_URL in .env}
     ports:
       - "127.0.0.1:8081:8080"
     volumes:
       - keycloak_data:/opt/keycloak/data
+      - "./keycloak/realm.json:/opt/keycloak/data/import/${KEYCLOAK_REALM}-realm.json:ro"
 
 volumes:
   postgres_data:
