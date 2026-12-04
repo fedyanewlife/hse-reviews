@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Check, Star, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
-import { CATALOG_PATH, LOGIN_PATH } from '../../routes';
-import { ApiError, errorMessage, isUnauthorized } from '../../shared/api/client';
+import { LOGIN_PATH } from '../../routes';
+import { errorMessage, isUnauthorized } from '../../shared/api/client';
 import authStyles from '../auth/LoginPage.module.css';
 import { CatalogHeader } from '../catalog/CatalogHeader';
 import shell from '../catalog/CatalogPage.module.css';
@@ -11,6 +11,7 @@ import { catalogRepository, isDemoCatalog } from '../catalog/catalogRepository';
 import type { Discipline } from '../catalog/catalogTypes';
 import { DisciplineReviewCard } from '../discipline/DisciplineReviewCard';
 import { completionLabel } from '../discipline/disciplineModel';
+import { moderationAccessRedirect } from './moderationAccess';
 import { moderationApi } from './moderationApi';
 import { createModerationDemo } from './moderationDemo';
 import type { ModerationDecision, ModerationEntry, ModerationStatus } from './moderationTypes';
@@ -104,8 +105,9 @@ export default function ModerationPage() {
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        if (isUnauthorized(error)) {
-          window.location.replace(LOGIN_PATH);
+        const redirect = moderationAccessRedirect(error);
+        if (redirect) {
+          window.location.replace(redirect);
           return;
         }
         setQueue({ phase: 'error', status, error });
@@ -196,22 +198,13 @@ export default function ModerationPage() {
   }
 
   const queueError = currentQueue.phase === 'error' ? currentQueue.error : null;
-  const forbidden = queueError instanceof ApiError && queueError.status === 403;
   const hasAccess = isDemoCatalog || pendingCount !== undefined;
-  if (forbidden || !hasAccess) {
+  if (!hasAccess) {
     if (currentQueue.phase !== 'error') return null;
     return (
       <main className={authStyles.sessionState}>
-        <p role="alert">
-          {forbidden
-            ? 'Доступ к модерации есть только у администраторов.'
-            : errorMessage(queueError)}
-        </p>
-        {forbidden ? (
-          <Button href={CATALOG_PATH}>К каталогу</Button>
-        ) : (
-          <Button onClick={retry}>Повторить</Button>
-        )}
+        <p role="alert">{errorMessage(queueError)}</p>
+        <Button onClick={retry}>Повторить</Button>
       </main>
     );
   }

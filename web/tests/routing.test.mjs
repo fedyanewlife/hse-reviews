@@ -152,12 +152,23 @@ test('moderation distinguishes an empty list from an unknown response format', a
   await assert.rejects(invalid.list('pending', signal), api.ApiContractError);
 });
 
-test('the moderation list request preserves authentication and permission errors', async () => {
-  for (const status of [401, 403]) {
+test('admin access sends unauthenticated users to login and forbidden users to the catalog', async () => {
+  const { moderationAccessRedirect } = await server.ssrLoadModule(
+    '/src/features/moderation/moderationAccess.ts',
+  );
+  for (const [status, target] of [
+    [401, '/login'],
+    [403, '/'],
+    [500, null],
+  ]) {
     const moderation = createModerationApi({
       fetcher: async () => new Response(null, { status }),
     });
-    await assert.rejects(moderation.list('pending', new AbortController().signal), { status });
+    await assert.rejects(moderation.list('pending', new AbortController().signal), (error) => {
+      assert.equal(error.status, status);
+      assert.equal(moderationAccessRedirect(error), target);
+      return true;
+    });
   }
 });
 
