@@ -13,5 +13,21 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["${OAUTH_REDIRECT_URL}"]
     }
+  ],
+  "users": [
+    {
+      "username": "test",
+      "enabled": true,
+      "firstName": "T",
+      "lastName": "Test",
+      "email": "test@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_BOOTSTRAP_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
   ]
 }
