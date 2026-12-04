@@ -13,11 +13,16 @@ import { ReviewForm } from './ReviewForm';
 import shell from '../catalog/CatalogPage.module.css';
 import styles from './ReviewFormPage.module.css';
 
-export function ReviewFormPage({ catalog }: { catalog: CatalogState }) {
+export function ReviewFormPage({
+  catalog,
+  requestedMinor,
+}: {
+  catalog: CatalogState;
+  requestedMinor: string | null;
+}) {
   const [notice, setNotice] = useState('');
   const [saved, setSaved] = useState<ReviewStatus | null>(null);
-  const requested = new URLSearchParams(window.location.search).get('minor');
-  const backItem = catalog.items.find((item) => item.id === requested);
+  const backItem = catalog.items.find((item) => item.id === requestedMinor);
   useEffect(() => {
     document.title = `${saved ? (saved === 'local' ? 'Отзыв сохранён' : 'Отзыв отправлен') : 'Новый отзыв'} — ОтзоВышка`;
   }, [saved]);
@@ -97,7 +102,7 @@ export function ReviewFormPage({ catalog }: { catalog: CatalogState }) {
             </header>
             <ReviewForm
               items={catalog.items}
-              selectedId={requested}
+              selectedId={requestedMinor}
               demo={isDemoCatalog}
               onSave={save}
             />

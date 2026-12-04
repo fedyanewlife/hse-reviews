@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Check, Star, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
@@ -51,12 +51,12 @@ function createDecisionNotice(id: string, status: ModerationDecision): DecisionN
 }
 
 type Queue = { status: ModerationStatus } & (
-  | { phase: 'loading' }
+  | { phase: 'loading' | 'redirecting' }
   | { phase: 'ready'; items: ModerationEntry[] }
   | { phase: 'error'; error: unknown }
 );
 
-export default function ModerationPage() {
+export default function ModerationPage({ onReady }: { onReady?: () => void }) {
   const [reviews, setReviews] = useState(() => (isDemoCatalog ? createModerationDemo() : []));
   const [status, setStatus] = useState<ModerationStatus>('pending');
   const [selectedId, setSelectedId] = useState<string>();
@@ -89,10 +89,17 @@ export default function ModerationPage() {
     ? reviews.filter((review) => review.status === 'pending').length
     : counts.pending;
   const currentTab = tabs.find((tab) => tab.status === status);
+  const hasAccess = isDemoCatalog || pendingCount !== undefined;
+  const ready =
+    currentQueue.phase !== 'redirecting' && (hasAccess || currentQueue.phase === 'error');
+
+  useLayoutEffect(() => {
+    if (ready) onReady?.();
+  }, [ready, onReady]);
 
   useEffect(() => {
-    document.title = 'Модерация — ОтзоВышка';
-  }, []);
+    if (!onReady) document.title = 'Модерация — ОтзоВышка';
+  }, [onReady]);
 
   useEffect(() => {
     if (isDemoCatalog) return;
@@ -107,6 +114,7 @@ export default function ModerationPage() {
         if (controller.signal.aborted) return;
         const redirect = moderationAccessRedirect(error);
         if (redirect) {
+          setQueue({ phase: 'redirecting', status });
           window.location.replace(redirect);
           return;
         }
@@ -198,9 +206,8 @@ export default function ModerationPage() {
   }
 
   const queueError = currentQueue.phase === 'error' ? currentQueue.error : null;
-  const hasAccess = isDemoCatalog || pendingCount !== undefined;
+  if (!ready) return null;
   if (!hasAccess) {
-    if (currentQueue.phase !== 'error') return null;
     return (
       <main className={authStyles.sessionState}>
         <p role="alert">{errorMessage(queueError)}</p>

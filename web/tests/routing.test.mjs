@@ -47,6 +47,17 @@ test('the admin page is a frontend route and the review endpoints use the backen
   assert.equal(isProxied('/admin/reviews/8'), true);
 });
 
+test('only application pages without a hash use client-side link navigation', () => {
+  const current = new URL('http://localhost:5173/admin');
+  assert.equal(routes.appLinkTarget('/', current)?.pathname, '/');
+  assert.equal(routes.appLinkTarget('/admin', current)?.pathname, '/admin');
+  assert.equal(routes.appLinkTarget('/review/new?minor=42', current)?.search, '?minor=42');
+
+  for (const href of ['#main-content', '/auth/login', '/admin/reviews', 'https://example.com/']) {
+    assert.equal(routes.appLinkTarget(href, current), null);
+  }
+});
+
 test('a protected catalog request with no session redirects directly to login', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 401 }));
   const replace = t.mock.fn();

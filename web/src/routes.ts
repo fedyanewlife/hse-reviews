@@ -19,3 +19,20 @@ export function appRoute(pathname: string) {
   }
   return { page: 'unknown' } as const;
 }
+
+export function appLinkTarget(href: string, current: URL) {
+  let target: URL;
+  try {
+    target = new URL(href, current);
+  } catch {
+    return null;
+  }
+  if (
+    target.origin !== current.origin ||
+    target.href.includes('#') ||
+    appRoute(target.pathname).page === 'unknown'
+  ) {
+    return null;
+  }
+  return target;
+}
