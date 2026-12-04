@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createServer } from 'vite';
 
-let server, routes, api, createStaffAuthApi;
+let server, routes, api, createStaffAuthApi, createModerationApi;
 
 before(async () => {
   server = await createServer({
@@ -13,6 +13,9 @@ before(async () => {
   routes = await server.ssrLoadModule('/src/routes.ts');
   api = await server.ssrLoadModule('/src/shared/api/client.ts');
   ({ createStaffAuthApi } = await server.ssrLoadModule('/src/features/auth/staffAuthApi.ts'));
+  ({ createModerationApi } = await server.ssrLoadModule(
+    '/src/features/moderation/moderationApi.ts',
+  ));
 });
 
 after(async () => {
@@ -83,24 +86,61 @@ test('staff login exposes a 401 without triggering the protected-page redirect',
   await assert.rejects(staffAuth.login('test-admin', 'incorrect-password'), { status: 401 });
 });
 
-test('moderation access is checked through the protected review endpoint', async (t) => {
+test('moderation loads and decodes each status through the protected review endpoint', async (t) => {
   const controller = new AbortController();
-  const fetcher = t.mock.fn(async (url, init) => {
-    assert.equal(url, '/admin/reviews?status=pending');
-    assert.equal(init.method ?? 'GET', 'GET');
-    assert.equal(init.credentials, 'include');
-    assert.equal(init.signal, controller.signal);
-    return Response.json({ items: [] });
-  });
-  await createStaffAuthApi({ fetcher }).checkModerationAccess(controller.signal);
-  assert.equal(fetcher.mock.callCount(), 1);
+  for (const status of ['pending', 'published', 'rejected']) {
+    const fetcher = t.mock.fn(async (url, init) => {
+      assert.equal(url, `/admin/reviews?status=${status}`);
+      assert.equal(init.method ?? 'GET', 'GET');
+      assert.equal(init.credentials, 'include');
+      assert.equal(init.signal, controller.signal);
+      return Response.json({
+        items: [
+          {
+            id: 8,
+            minor_id: 42,
+            completion_year: 2026,
+            difficulty_rating: 3,
+            workload_rating: 4,
+            interest_rating: 5,
+            usefulness_rating: 4,
+            recommendation_rating: 5,
+            experience_text: 'Полезный майнор',
+            selection_advice: null,
+            created_at: '2026-12-01T10:00:00Z',
+          },
+        ],
+      });
+    });
+    const [item] = await createModerationApi({ fetcher }).list(status, controller.signal);
+    assert.equal(fetcher.mock.callCount(), 1);
+    assert.deepEqual(item, {
+      id: '8',
+      disciplineId: '42',
+      status,
+      completionYear: 2026,
+      completionStatus: 'completed',
+      ratings: { difficulty: 3, workload: 4, interest: 5, usefulness: 4, recommendation: 5 },
+      experience: 'Полезный майнор',
+      advice: '',
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+  }
 });
 
-test('the moderation access request preserves authentication and permission errors', async () => {
+test('moderation distinguishes an empty list from an unknown response format', async () => {
+  const signal = new AbortController().signal;
+  const empty = createModerationApi({ fetcher: async () => Response.json({ items: [] }) });
+  const invalid = createModerationApi({ fetcher: async () => Response.json({}) });
+  assert.deepEqual(await empty.list('pending', signal), []);
+  await assert.rejects(invalid.list('pending', signal), api.ApiContractError);
+});
+
+test('the moderation list request preserves authentication and permission errors', async () => {
   for (const status of [401, 403]) {
-    const staffAuth = createStaffAuthApi({
+    const moderation = createModerationApi({
       fetcher: async () => new Response(null, { status }),
     });
-    await assert.rejects(staffAuth.checkModerationAccess(new AbortController().signal), { status });
+    await assert.rejects(moderation.list('pending', new AbortController().signal), { status });
   }
 });

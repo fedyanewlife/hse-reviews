@@ -1,5 +1,5 @@
 import { createJsonClient, type ApiOptions } from '../../shared/api/client';
-import { ADMIN_REVIEWS_URL, AUTH_LOGIN_URL } from '../../shared/api/routes';
+import { AUTH_LOGIN_URL } from '../../shared/api/routes';
 
 export function createStaffAuthApi(options: ApiOptions = {}) {
   const request = createJsonClient(options);
@@ -9,9 +9,6 @@ export function createStaffAuthApi(options: ApiOptions = {}) {
         method: 'POST',
         body: JSON.stringify({ username, password }),
       });
-    },
-    async checkModerationAccess(signal: AbortSignal) {
-      await request(`${ADMIN_REVIEWS_URL}?status=pending`, { signal });
     },
   };
 }

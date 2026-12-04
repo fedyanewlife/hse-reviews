@@ -2,11 +2,18 @@ import { useEffect, useState } from 'react';
 import { Check, Star, X } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Icon } from '../../components/ui/Icon';
+import { CATALOG_PATH, LOGIN_PATH } from '../../routes';
+import { ApiError, errorMessage, isUnauthorized } from '../../shared/api/client';
+import authStyles from '../auth/LoginPage.module.css';
 import { CatalogHeader } from '../catalog/CatalogHeader';
 import shell from '../catalog/CatalogPage.module.css';
+import { catalogRepository, isDemoCatalog } from '../catalog/catalogRepository';
+import type { Discipline } from '../catalog/catalogTypes';
 import { DisciplineReviewCard } from '../discipline/DisciplineReviewCard';
 import { completionLabel } from '../discipline/disciplineModel';
-import { createModerationDemo, type ModerationStatus } from './moderationDemo';
+import { moderationApi } from './moderationApi';
+import { createModerationDemo } from './moderationDemo';
+import type { ModerationEntry, ModerationStatus } from './moderationTypes';
 import styles from './ModerationPage.module.css';
 
 const tabs = [
@@ -39,22 +46,80 @@ type DecisionNotice = {
   secondsLeft: number;
 };
 
+type Queue = { status: ModerationStatus } & (
+  | { phase: 'loading' }
+  | { phase: 'ready'; items: ModerationEntry[] }
+  | { phase: 'error'; error: unknown }
+);
+
 export default function ModerationPage() {
-  const [reviews, setReviews] = useState(createModerationDemo);
+  const [reviews, setReviews] = useState(() => (isDemoCatalog ? createModerationDemo() : []));
   const [status, setStatus] = useState<ModerationStatus>('pending');
   const [selectedId, setSelectedId] = useState<string>();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<DecisionNotice | null>(null);
+  const [queue, setQueue] = useState<Queue>({ phase: 'loading', status: 'pending' });
+  const [counts, setCounts] = useState<Partial<Record<ModerationStatus, number>>>({});
+  const [attempt, setAttempt] = useState(0);
+  const [minors, setMinors] = useState<ReadonlyMap<string, Discipline>>();
+  const needsMinors = !minors && Object.values(counts).some((count) => count > 0);
 
-  const visible = reviews.filter((review) => review.status === status);
+  const currentQueue = queue.status === status ? queue : { phase: 'loading' as const, status };
+  const visible = isDemoCatalog
+    ? reviews.filter((review) => review.status === status)
+    : currentQueue.phase === 'ready'
+      ? currentQueue.items.map((review) => {
+          const minor = minors?.get(review.disciplineId);
+          return {
+            ...review,
+            minorTitle: minor?.title ?? `Майнор №${review.disciplineId}`,
+            faculty: minor?.faculty ?? '',
+          };
+        })
+      : [];
   const selected = visible.find((review) => review.id === selectedId) ?? visible[0];
   const position = selected ? visible.indexOf(selected) : -1;
-  const pendingCount = reviews.filter((review) => review.status === 'pending').length;
+  const pendingCount = isDemoCatalog
+    ? reviews.filter((review) => review.status === 'pending').length
+    : counts.pending;
   const currentTab = tabs.find((tab) => tab.status === status);
 
   useEffect(() => {
     document.title = 'Модерация — ОтзоВышка';
   }, []);
+
+  useEffect(() => {
+    if (isDemoCatalog) return;
+    const controller = new AbortController();
+    void moderationApi.list(status, controller.signal).then(
+      (items) => {
+        if (controller.signal.aborted) return;
+        setQueue({ phase: 'ready', status, items });
+        setCounts((current) => ({ ...current, [status]: items.length }));
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (isUnauthorized(error)) {
+          window.location.replace(LOGIN_PATH);
+          return;
+        }
+        setQueue({ phase: 'error', status, error });
+      },
+    );
+    return () => controller.abort();
+  }, [status, attempt]);
+
+  useEffect(() => {
+    if (!needsMinors) return;
+    const controller = new AbortController();
+    void catalogRepository.listDisciplines(controller.signal).then(
+      (items) => {
+        if (!controller.signal.aborted) setMinors(new Map(items.map((item) => [item.id, item])));
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [needsMinors]);
 
   useEffect(() => {
     if (!notice) return;
@@ -92,6 +157,41 @@ export default function ModerationPage() {
     setNotice(null);
   }
 
+  function selectStatus(next: ModerationStatus) {
+    if (next === status) return;
+    if (!isDemoCatalog) {
+      setQueue({ phase: 'loading', status: next });
+      setSelectedId(undefined);
+    }
+    setStatus(next);
+  }
+
+  function retry() {
+    setQueue({ phase: 'loading', status });
+    setAttempt((value) => value + 1);
+  }
+
+  const queueError = currentQueue.phase === 'error' ? currentQueue.error : null;
+  const forbidden = queueError instanceof ApiError && queueError.status === 403;
+  const hasAccess = isDemoCatalog || pendingCount !== undefined;
+  if (forbidden || !hasAccess) {
+    if (currentQueue.phase !== 'error') return null;
+    return (
+      <main className={authStyles.sessionState}>
+        <p role="alert">
+          {forbidden
+            ? 'Доступ к модерации есть только у администраторов.'
+            : errorMessage(queueError)}
+        </p>
+        {forbidden ? (
+          <Button href={CATALOG_PATH}>К каталогу</Button>
+        ) : (
+          <Button onClick={retry}>Повторить</Button>
+        )}
+      </main>
+    );
+  }
+
   return (
     <div className={shell.page}>
       <a href="#main-content" className={shell.skipLink}>
@@ -106,20 +206,35 @@ export default function ModerationPage() {
           </p>
         )}
         <div className={styles.tabs} role="group" aria-label="Статус отзывов">
-          {tabs.map((tab) => (
-            <Button
-              key={tab.status}
-              variant="secondary"
-              size="s"
-              className={styles.tab}
-              aria-pressed={status === tab.status}
-              onClick={() => setStatus(tab.status)}
-            >
-              {tab.label} · {reviews.filter((review) => review.status === tab.status).length}
-            </Button>
-          ))}
+          {tabs.map((tab) => {
+            const count = isDemoCatalog
+              ? reviews.filter((review) => review.status === tab.status).length
+              : counts[tab.status];
+            return (
+              <Button
+                key={tab.status}
+                variant="secondary"
+                size="s"
+                className={styles.tab}
+                aria-pressed={status === tab.status}
+                onClick={() => selectStatus(tab.status)}
+              >
+                {tab.label}
+                {count === undefined ? '' : ` · ${count}`}
+              </Button>
+            );
+          })}
         </div>
-        {selected ? (
+        {!isDemoCatalog && currentQueue.phase === 'loading' ? (
+          <div className={styles.empty} role="status">
+            Загружаем отзывы…
+          </div>
+        ) : !isDemoCatalog && currentQueue.phase === 'error' ? (
+          <div className={styles.empty}>
+            <p role="alert">{errorMessage(queueError)}</p>
+            <Button onClick={retry}>Повторить</Button>
+          </div>
+        ) : selected ? (
           <div className={styles.layout}>
             <ul className={styles.queue} aria-label="Список отзывов">
               {visible.map((review) => {
@@ -166,7 +281,7 @@ export default function ModerationPage() {
                 </p>
               </header>
               <DisciplineReviewCard key={selected.id} review={selected} embedded />
-              {status === 'pending' && (
+              {isDemoCatalog && status === 'pending' && (
                 <div className={styles.actions}>
                   <Button className={styles.publish} onClick={() => decide('published')}>
                     <Icon icon={Check} size={17} />

@@ -7,7 +7,6 @@ import { isDemoCatalog } from './features/catalog/catalogRepository';
 import { useCatalog } from './features/catalog/useCatalog';
 import { DisciplinePage } from './features/discipline/DisciplinePage';
 import { canAccessModeration } from './features/moderation/moderationAccess';
-import { ModerationAccessPage } from './features/moderation/ModerationAccessPage';
 import { ReviewFormPage } from './features/review-form/ReviewFormPage';
 import { appRoute, CATALOG_PATH } from './routes';
 import { errorMessage, isUnauthorized } from './shared/api/client';
@@ -49,8 +48,7 @@ export function App() {
   if (route.page === 'login') return <LoginPage />;
   if (route.page === 'unknown') return <CatalogRedirect />;
   if (route.page === 'moderation') {
-    if (!isDemoCatalog) return <ModerationAccessPage />;
-    if (!canAccessModeration) return <CatalogRedirect />;
+    if (isDemoCatalog && !canAccessModeration) return <CatalogRedirect />;
     return (
       <Suspense fallback={null}>
         <ModerationPage />
