@@ -64,9 +64,12 @@ type CreateReviewResponse struct {
 }
 
 func (h *Handler) CreateReview(ctx context.Context, in *CreateReviewRequest) (*CreateReviewResponse, error) {
-	userID, ok := auth.UserIDFromContext(ctx)
+	user, ok := auth.UserFrom(ctx)
 	if !ok {
 		return nil, huma.Error401Unauthorized("Необходима авторизация")
+	}
+	if user.Role != auth.RoleStudent {
+		return nil, huma.Error403Forbidden("Оставлять отзывы могут только студенты")
 	}
 
 	request := in.Body
@@ -77,7 +80,7 @@ func (h *Handler) CreateReview(ctx context.Context, in *CreateReviewRequest) (*C
 	resp := &CreateReviewResponse{}
 	err := h.db.QueryRow(ctx, queryCreateReview,
 		request.MinorID,
-		userID,
+		user.ID,
 		request.CompletionYear,
 		request.DifficultyRating,
 		request.WorkloadRating,

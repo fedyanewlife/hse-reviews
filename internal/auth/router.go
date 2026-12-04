@@ -11,6 +11,7 @@ func RegisterRoutes(api huma.API, p *Provider) {
 	grp.UseSimpleModifier(func(o *huma.Operation) { o.Tags = []string{"auth"} })
 
 	huma.Get(grp, "/auth/login", p.Login, func(o *huma.Operation) { o.DefaultStatus = http.StatusFound })
+	huma.Post(grp, "/auth/login", p.LoginWithPassword)
 	huma.Get(grp, "/auth/callback", p.Callback)
 	huma.Post(grp, "/auth/logout", p.Logout)
 }

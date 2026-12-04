@@ -3,13 +3,12 @@ package auth
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/base64"
 	"net/http"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/oauth2"
 )
 
@@ -98,19 +97,17 @@ func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*Callback
 		return nil, callbackError(http.StatusBadGateway, "authentication failed")
 	}
 
-	userID, err := p.authStore.UpsertUser(ctx, token.Issuer, token.Subject)
+	userID, err := p.authStore.GetOrCreateOIDCUser(ctx, token.Issuer, token.Subject)
 	if err != nil {
 		return nil, callbackError(http.StatusInternalServerError, "failed to save user")
 	}
 
-	sessionToken := randomValue()
-	sessionTokenHash := sha256.Sum256([]byte(sessionToken))
-	expiresAt := time.Now().Add(sessionCookieTTL)
-	if err := p.authStore.CreateSession(ctx, userID, sessionTokenHash, expiresAt); err != nil {
+	cookie, err := p.createSession(ctx, userID)
+	if err != nil {
 		return nil, callbackError(http.StatusInternalServerError, "failed to create session")
 	}
 
-	resp := &CallbackResponse{SetCookies: append(expiredCookies, p.sessionCookie(sessionToken))}
+	resp := &CallbackResponse{SetCookies: append(expiredCookies, cookie)}
 	resp.Body.Status = "ok"
 	resp.Body.Issuer = token.Issuer
 	resp.Body.Subject = token.Subject
@@ -127,8 +124,7 @@ type LogoutResponse struct {
 
 func (p *Provider) Logout(ctx context.Context, in *LogoutRequest) (*LogoutResponse, error) {
 	if in.Session != "" {
-		tokenHash := sha256.Sum256([]byte(in.Session))
-		if err := p.authStore.DeleteSession(ctx, tokenHash); err != nil {
+		if err := p.deleteSession(ctx, in.Session); err != nil {
 			return nil, huma.Error500InternalServerError("failed to delete session")
 		}
 	}
@@ -140,4 +136,40 @@ func randomValue() string {
 	value := make([]byte, 32)
 	rand.Read(value)
 	return base64.URLEncoding.EncodeToString(value)
+}
+
+type LoginWithPasswordRequest struct {
+	Body struct {
+		Login    string `json:"login" minLength:"1"`
+		Password string `json:"password" minLength:"1" format:"password" writeOnly:"true"`
+	}
+}
+
+type LoginWithPasswordResponse struct {
+	SetCookie http.Cookie `header:"Set-Cookie"`
+}
+
+func (p *Provider) LoginWithPassword(ctx context.Context, in *LoginWithPasswordRequest) (*LoginWithPasswordResponse, error) {
+	if len(in.Body.Password) > 72 {
+		return nil, huma.Error401Unauthorized("invalid login or password")
+	}
+
+	userPassword, err := p.authStore.FindUserPassword(ctx, in.Body.Login)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to find user password")
+	}
+	if userPassword == nil {
+		_, _ = bcrypt.GenerateFromPassword([]byte(in.Body.Password), bcrypt.DefaultCost)
+		return nil, huma.Error401Unauthorized("invalid login or password")
+	}
+	if bcrypt.CompareHashAndPassword([]byte(userPassword.PasswordHash), []byte(in.Body.Password)) != nil {
+		return nil, huma.Error401Unauthorized("invalid login or password")
+	}
+
+	cookie, err := p.createSession(ctx, userPassword.UserID)
+	if err != nil {
+		return nil, huma.Error500InternalServerError("failed to create session")
+	}
+
+	return &LoginWithPasswordResponse{SetCookie: cookie}, nil
 }
