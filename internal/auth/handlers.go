@@ -48,12 +48,8 @@ type CallbackRequest struct {
 }
 
 type CallbackResponse struct {
+	Location   string        `header:"Location"`
 	SetCookies []http.Cookie `header:"Set-Cookie"`
-	Body       struct {
-		Status  string `json:"status" enum:"ok"`
-		Issuer  string `json:"issuer"`
-		Subject string `json:"subject"`
-	}
 }
 
 func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*CallbackResponse, error) {
@@ -107,11 +103,10 @@ func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*Callback
 		return nil, callbackError(http.StatusInternalServerError, "failed to create session")
 	}
 
-	resp := &CallbackResponse{SetCookies: append(expiredCookies, cookie)}
-	resp.Body.Status = "ok"
-	resp.Body.Issuer = token.Issuer
-	resp.Body.Subject = token.Subject
-	return resp, nil
+	return &CallbackResponse{
+		Location:   "/",
+		SetCookies: append(expiredCookies, cookie),
+	}, nil
 }
 
 type LogoutRequest struct {
