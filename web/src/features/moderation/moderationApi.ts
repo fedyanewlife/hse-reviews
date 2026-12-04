@@ -1,7 +1,7 @@
 import { ApiContractError, createJsonClient, type ApiOptions } from '../../shared/api/client';
 import { ADMIN_REVIEWS_URL } from '../../shared/api/routes';
 import { decodePublishedReview } from '../catalog/catalogApi';
-import type { ModerationEntry, ModerationStatus } from './moderationTypes';
+import type { ModerationDecision, ModerationEntry, ModerationStatus } from './moderationTypes';
 
 function decodeModerationList(value: unknown, status: ModerationStatus): ModerationEntry[] {
   if (!value || typeof value !== 'object' || !('items' in value) || !Array.isArray(value.items)) {
@@ -30,6 +30,12 @@ export function createModerationApi(options: ApiOptions = {}) {
         await request(`${ADMIN_REVIEWS_URL}?status=${status}`, { signal }),
         status,
       );
+    },
+    async updateStatus(id: string, status: ModerationDecision) {
+      await request(`${ADMIN_REVIEWS_URL}/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
     },
   };
 }

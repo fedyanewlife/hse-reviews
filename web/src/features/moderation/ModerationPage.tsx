@@ -13,7 +13,7 @@ import { DisciplineReviewCard } from '../discipline/DisciplineReviewCard';
 import { completionLabel } from '../discipline/disciplineModel';
 import { moderationApi } from './moderationApi';
 import { createModerationDemo } from './moderationDemo';
-import type { ModerationEntry, ModerationStatus } from './moderationTypes';
+import type { ModerationDecision, ModerationEntry, ModerationStatus } from './moderationTypes';
 import styles from './ModerationPage.module.css';
 
 const tabs = [
@@ -38,13 +38,16 @@ function timeSince(createdAt: string) {
     : relativeTime.format(-Math.floor(hours / 24), 'day');
 }
 
-type Decision = Exclude<ModerationStatus, 'pending'>;
 type DecisionNotice = {
   id: string;
-  status: Decision;
+  status: ModerationDecision;
   expiresAt: number;
   secondsLeft: number;
 };
+
+function createDecisionNotice(id: string, status: ModerationDecision): DecisionNotice {
+  return { id, status, expiresAt: Date.now() + 5_000, secondsLeft: 5 };
+}
 
 type Queue = { status: ModerationStatus } & (
   | { phase: 'loading' }
@@ -58,6 +61,8 @@ export default function ModerationPage() {
   const [selectedId, setSelectedId] = useState<string>();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<DecisionNotice | null>(null);
+  const [savingDecision, setSavingDecision] = useState(false);
+  const [decisionError, setDecisionError] = useState('');
   const [queue, setQueue] = useState<Queue>({ phase: 'loading', status: 'pending' });
   const [counts, setCounts] = useState<Partial<Record<ModerationStatus, number>>>({});
   const [attempt, setAttempt] = useState(0);
@@ -133,18 +138,36 @@ export default function ModerationPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  function decide(decision: Decision) {
-    if (!selected || selected.status !== 'pending') return;
-    setReviews((items) =>
-      items.map((item) => (item.id === selected.id ? { ...item, status: decision } : item)),
-    );
+  async function decide(decision: ModerationDecision) {
+    if (savingDecision || !selected || selected.status !== 'pending') return;
+
+    if (isDemoCatalog) {
+      setReviews((items) =>
+        items.map((item) => (item.id === selected.id ? { ...item, status: decision } : item)),
+      );
+    } else {
+      setSavingDecision(true);
+      setDecisionError('');
+      setNotice(null);
+      try {
+        await moderationApi.updateStatus(selected.id, decision);
+      } catch (error) {
+        if (isUnauthorized(error)) window.location.replace(LOGIN_PATH);
+        else setDecisionError(errorMessage(error));
+        return;
+      } finally {
+        setSavingDecision(false);
+      }
+
+      setQueue((current) =>
+        current.phase === 'ready' && current.status === 'pending'
+          ? { ...current, items: current.items.filter((item) => item.id !== selected.id) }
+          : current,
+      );
+      setCounts((current) => ({ ...current, pending: visible.length - 1, [decision]: undefined }));
+    }
     setSelectedId((visible[position + 1] ?? visible[position - 1])?.id);
-    setNotice({
-      id: selected.id,
-      status: decision,
-      expiresAt: Date.now() + 5_000,
-      secondsLeft: 5,
-    });
+    setNotice(createDecisionNotice(selected.id, decision));
   }
 
   function undo() {
@@ -158,10 +181,11 @@ export default function ModerationPage() {
   }
 
   function selectStatus(next: ModerationStatus) {
-    if (next === status) return;
+    if (savingDecision || next === status) return;
     if (!isDemoCatalog) {
       setQueue({ phase: 'loading', status: next });
       setSelectedId(undefined);
+      setDecisionError('');
     }
     setStatus(next);
   }
@@ -217,6 +241,7 @@ export default function ModerationPage() {
                 size="s"
                 className={styles.tab}
                 aria-pressed={status === tab.status}
+                disabled={savingDecision}
                 onClick={() => selectStatus(tab.status)}
               >
                 {tab.label}
@@ -245,7 +270,11 @@ export default function ModerationPage() {
                       type="button"
                       className={styles.queueItem}
                       aria-pressed={review.id === selected.id}
-                      onClick={() => setSelectedId(review.id)}
+                      disabled={savingDecision}
+                      onClick={() => {
+                        setSelectedId(review.id);
+                        setDecisionError('');
+                      }}
                     >
                       <strong>{review.minorTitle}</strong>
                       <span className={styles.queueMeta}>
@@ -281,22 +310,28 @@ export default function ModerationPage() {
                 </p>
               </header>
               <DisciplineReviewCard key={selected.id} review={selected} embedded />
-              {isDemoCatalog && status === 'pending' && (
-                <div className={styles.actions}>
-                  <Button className={styles.publish} onClick={() => decide('published')}>
+              {status === 'pending' && (
+                <div className={styles.actions} aria-busy={savingDecision}>
+                  <Button
+                    className={styles.publish}
+                    disabled={savingDecision}
+                    onClick={() => void decide('published')}
+                  >
                     <Icon icon={Check} size={17} />
                     Опубликовать
                   </Button>
                   <Button
                     className={styles.reject}
                     variant="secondary"
-                    onClick={() => decide('rejected')}
+                    disabled={savingDecision}
+                    onClick={() => void decide('rejected')}
                   >
                     <Icon icon={X} size={17} />
                     Отклонить
                   </Button>
                 </div>
               )}
+              {decisionError && <p role="alert">{decisionError}</p>}
             </section>
           </div>
         ) : (
@@ -310,12 +345,16 @@ export default function ModerationPage() {
           <span role="status">
             {notice.status === 'published' ? 'Отзыв опубликован' : 'Отзыв отклонён'}
           </span>
-          <button type="button" onClick={undo}>
-            Отменить
-          </button>
-          <span className={styles.seconds} aria-hidden="true">
-            {notice.secondsLeft} с
-          </span>
+          {isDemoCatalog && (
+            <>
+              <button type="button" onClick={undo}>
+                Отменить
+              </button>
+              <span className={styles.seconds} aria-hidden="true">
+                {notice.secondsLeft} с
+              </span>
+            </>
+          )}
         </div>
       )}
     </div>

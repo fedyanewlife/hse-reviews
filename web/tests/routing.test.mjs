@@ -144,3 +144,31 @@ test('the moderation list request preserves authentication and permission errors
     await assert.rejects(moderation.list('pending', new AbortController().signal), { status });
   }
 });
+
+test('moderation sends the selected decision as a PATCH to the review', async (t) => {
+  for (const [status, response] of [
+    ['published', new Response(null, { status: 204 })],
+    ['rejected', Response.json({ id: 8, status: 'rejected' })],
+  ]) {
+    const fetcher = t.mock.fn(async (url, init) => {
+      assert.equal(url, '/admin/reviews/8');
+      assert.equal(init.method, 'PATCH');
+      assert.equal(init.credentials, 'include');
+      assert.equal(init.headers.get('Content-Type'), 'application/json');
+      assert.deepEqual(JSON.parse(init.body), { status });
+      return response;
+    });
+    await createModerationApi({ fetcher }).updateStatus('8', status);
+    assert.equal(fetcher.mock.callCount(), 1);
+  }
+});
+
+test('moderation does not treat a failed PATCH as a saved decision', async () => {
+  const moderation = createModerationApi({
+    fetcher: async () => Response.json({ error: 'Отзыв уже обработан' }, { status: 409 }),
+  });
+  await assert.rejects(moderation.updateStatus('8', 'published'), {
+    status: 409,
+    message: 'Отзыв уже обработан',
+  });
+});
