@@ -1,0 +1,33 @@
+{
+  "realm": "${KEYCLOAK_REALM}",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "${KEYCLOAK_CLIENT_ID}",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["${OAUTH_REDIRECT_URL}"]
+    }
+  ],
+  "users": [
+    {
+      "username": "test",
+      "enabled": true,
+      "firstName": "T",
+      "lastName": "Test",
+      "email": "test@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${KC_BOOTSTRAP_ADMIN_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}

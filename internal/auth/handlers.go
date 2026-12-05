@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"net/http"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/danielgtaylor/huma/v2"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/oauth2"
@@ -74,6 +75,9 @@ func (p *Provider) Callback(ctx context.Context, in *CallbackRequest) (*Callback
 		return nil, callbackError(http.StatusBadRequest, "missing authorization code")
 	}
 
+	if p.httpClient != nil {
+		ctx = oidc.ClientContext(ctx, p.httpClient)
+	}
 	oauth2Token, err := p.oauthConfig.Exchange(ctx, in.Code, oauth2.VerifierOption(in.CodeVerifier))
 	if err != nil {
 		return nil, callbackError(http.StatusBadGateway, "token exchange failed")
