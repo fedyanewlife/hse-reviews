@@ -9,17 +9,9 @@
 Для запуска требуется запущенный Docker. В корне репозитория создайте файл `.env` и заполните три пустых поля своими значениями.
 
 ```dotenv
-DB_NAME=hse_reviews
-DB_USER=hse_reviews
 DB_PASSWORD=
-DB_PORT=5432
-
-KEYCLOAK_REALM=hse-reviews
-KEYCLOAK_ISSUER_URL=http://localhost:8081/realms/${KEYCLOAK_REALM}
-KEYCLOAK_CLIENT_ID=hse-reviews-app
 KEYCLOAK_CLIENT_SECRET=
 KC_BOOTSTRAP_ADMIN_PASSWORD=
-OAUTH_REDIRECT_URL=http://localhost:5173/auth/callback
 ```
 
 Запустите приложение одной командой.
