@@ -56,31 +56,9 @@ func (h *Handler) GetReviews(ctx context.Context, in *GetReviewsRequest) (*GetRe
 	if err != nil {
 		return nil, huma.Error500InternalServerError("Не удалось получить отзывы")
 	}
-	defer rows.Close()
 
-	reviews := make([]AdminReview, 0)
-	for rows.Next() {
-		var review AdminReview
-		if err := rows.Scan(
-			&review.ID,
-			&review.MinorID,
-			&review.Status,
-			&review.CompletionYear,
-			&review.DifficultyRating,
-			&review.WorkloadRating,
-			&review.InterestRating,
-			&review.UsefulnessRating,
-			&review.RecommendationRating,
-			&review.ExperienceText,
-			&review.SelectionAdvice,
-			&review.Source,
-			&review.CreatedAt,
-		); err != nil {
-			return nil, huma.Error500InternalServerError("Не удалось получить отзывы")
-		}
-		reviews = append(reviews, review)
-	}
-	if err := rows.Err(); err != nil {
+	reviews, err := pgx.CollectRows(rows, pgx.RowToStructByName[AdminReview])
+	if err != nil {
 		return nil, huma.Error500InternalServerError("Не удалось получить отзывы")
 	}
 
