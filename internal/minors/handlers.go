@@ -33,18 +33,9 @@ func (h *Handler) GetMinors(ctx context.Context, _ *struct{}) (*GetMinorsRespons
 		log.Printf("get minors: %v", err)
 		return nil, huma.Error500InternalServerError("Не удалось получить список майноров")
 	}
-	defer rows.Close()
 
-	minors := make([]Minor, 0)
-	for rows.Next() {
-		var minor Minor
-		if err := rows.Scan(&minor.ID, &minor.Name, &minor.HSEURL); err != nil {
-			log.Printf("get minors: %v", err)
-			return nil, huma.Error500InternalServerError("Не удалось получить список майноров")
-		}
-		minors = append(minors, minor)
-	}
-	if err := rows.Err(); err != nil {
+	minors, err := pgx.CollectRows(rows, pgx.RowToStructByName[Minor])
+	if err != nil {
 		log.Printf("get minors: %v", err)
 		return nil, huma.Error500InternalServerError("Не удалось получить список майноров")
 	}
@@ -63,8 +54,13 @@ type GetMinorResponse struct {
 }
 
 func (h *Handler) GetMinor(ctx context.Context, in *GetMinorRequest) (*GetMinorResponse, error) {
-	var minor Minor
-	err := h.db.QueryRow(ctx, queryGetMinor, in.ID).Scan(&minor.ID, &minor.Name, &minor.HSEURL)
+	rows, err := h.db.Query(ctx, queryGetMinor, in.ID)
+	if err != nil {
+		log.Printf("get minor: %v", err)
+		return nil, huma.Error500InternalServerError("Не удалось получить майнор")
+	}
+
+	minor, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Minor])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, huma.Error404NotFound("Майнор не найден")

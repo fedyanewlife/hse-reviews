@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -131,30 +132,9 @@ func (h *Handler) GetMinorReviews(ctx context.Context, in *GetMinorReviewsReques
 		log.Printf("get minor reviews: %v", err)
 		return nil, huma.Error500InternalServerError("Не удалось получить отзывы")
 	}
-	defer rows.Close()
 
-	reviews := make([]Review, 0)
-	for rows.Next() {
-		var review Review
-		if err := rows.Scan(
-			&review.ID,
-			&review.CompletionYear,
-			&review.DifficultyRating,
-			&review.WorkloadRating,
-			&review.InterestRating,
-			&review.UsefulnessRating,
-			&review.RecommendationRating,
-			&review.ExperienceText,
-			&review.SelectionAdvice,
-			&review.Source,
-			&review.CreatedAt,
-		); err != nil {
-			log.Printf("get minor reviews: %v", err)
-			return nil, huma.Error500InternalServerError("Не удалось получить отзывы")
-		}
-		reviews = append(reviews, review)
-	}
-	if err := rows.Err(); err != nil {
+	reviews, err := pgx.CollectRows(rows, pgx.RowToStructByName[Review])
+	if err != nil {
 		log.Printf("get minor reviews: %v", err)
 		return nil, huma.Error500InternalServerError("Не удалось получить отзывы")
 	}

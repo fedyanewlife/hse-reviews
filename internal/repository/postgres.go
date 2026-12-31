@@ -67,8 +67,13 @@ func (p *Postgres) GetOrCreateOIDCUser(ctx context.Context, issuer, subject stri
 func (p *Postgres) FindUserPassword(ctx context.Context, login string) (*auth.UserPassword, error) {
 	const query = `SELECT id, password_hash FROM users WHERE login = $1`
 
-	var userPassword auth.UserPassword
-	if err := p.pool.QueryRow(ctx, query, login).Scan(&userPassword.UserID, &userPassword.PasswordHash); err != nil {
+	rows, err := p.pool.Query(ctx, query, login)
+	if err != nil {
+		return nil, fmt.Errorf("find user password: %w", err)
+	}
+
+	userPassword, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[auth.UserPassword])
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
@@ -100,8 +105,13 @@ func (p *Postgres) FindUserBySessionHash(ctx context.Context, tokenHash [32]byte
 		JOIN users ON users.id = sessions.user_id
 		WHERE sessions.session_token_hash = $1 AND sessions.expires_at > NOW()`
 
-	var user auth.User
-	if err := p.pool.QueryRow(ctx, query, tokenHash[:]).Scan(&user.ID, &user.Role); err != nil {
+	rows, err := p.pool.Query(ctx, query, tokenHash[:])
+	if err != nil {
+		return auth.User{}, fmt.Errorf("find session user: %w", err)
+	}
+
+	user, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[auth.User])
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return auth.User{}, auth.ErrSessionNotFound
 		}
